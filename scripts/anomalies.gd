@@ -8,6 +8,8 @@ extends RefCounted
 ## lap repeat. All random choices happen in prepare(), so the same seed
 ## and the same actions produce the same sequence of laps.
 
+enum State { WAITING, ACTIVE, RESOLVED }
+
 const Road := preload("res://scripts/road.gd")
 const TrafficCar := preload("res://scripts/traffic.gd")
 
@@ -24,8 +26,6 @@ const STOP_SPEED := 2.0 / 3.6
 const RAIN := 0.55
 ## After two consecutive failures the next attempt has no anomaly.
 const FAILURE_LIMIT := 2
-
-enum State { WAITING, ACTIVE, RESOLVED }
 
 ## {type, s, state, t, start_s}; empty on a lap without an anomaly.
 var current := {}

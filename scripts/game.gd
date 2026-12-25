@@ -24,7 +24,7 @@ const ACTIONS := {
 	"fullscreen": [["key_code", KEY_F], ["key_code", KEY_F11]],
 	"indicators": [["key_code", KEY_V]],
 	"mute": [["key_code", KEY_M]],
-	"paused": [["key_code", KEY_ESCAPE], ["key_code", KEY_P]],
+	"pause": [["key_code", KEY_ESCAPE], ["key_code", KEY_P]],
 	"menu": [["key_code", KEY_Q]],
 	"short_trip": [["key_code", KEY_T]],
 	"confirm": [["key_code", KEY_ENTER], ["key_code", KEY_KP_ENTER]],
@@ -100,7 +100,7 @@ func _ready() -> void:
 	get_window().focus_exited.connect(_on_focus_lost)
 	_current = _snapshot()
 	_previous = _current
-	_render_frame(0.0, 1.0)
+	_render_frame(1.0)
 
 
 func _on_focus_lost() -> void:
@@ -188,7 +188,7 @@ func _input(event: InputEvent) -> void:
 		"mute",
 		"fullscreen",
 		"motion",
-		"paused",
+		"pause",
 		"menu",
 		"short_trip",
 		"confirm",
@@ -220,7 +220,7 @@ func _handle_action(action: String) -> void:
 			ui.reduced_motion = reduced_motion
 			return
 	if paused:
-		if action in ["paused", "confirm"]:
+		if action in ["pause", "confirm"]:
 			_set_paused(false)
 		elif action == "menu":
 			title_screen()
@@ -231,11 +231,11 @@ func _handle_action(action: String) -> void:
 				start(false)
 			elif action == "short_trip":
 				start(true)
-			elif action == "paused":
+			elif action == "pause":
 				_exit_game()
 		Journey.State.DRIVING, Journey.State.TRANSITION, Journey.State.RECOVERING:
 			match action:
-				"paused":
+				"pause":
 					_set_paused(true)
 				"indicators":
 					hud_hidden = not hud_hidden
@@ -244,7 +244,7 @@ func _handle_action(action: String) -> void:
 		Journey.State.ENDING:
 			if action == "confirm":
 				start(game.short_trip)
-			elif action in ["paused", "menu"]:
+			elif action in ["pause", "menu"]:
 				title_screen()
 
 
@@ -359,11 +359,9 @@ func _process(delta: float) -> void:
 			voice_delay -= dt
 			if voice_delay < 0.0:
 				_play_voice(voice_index)
-		_render_frame(dt, Engine.get_physics_interpolation_fraction())
+		_render_frame(Engine.get_physics_interpolation_fraction())
 	sound.rain = game.rain / Anomalies.RAIN
-	sound.update_mix(
-		game.splash, 1.0 - game.power, on_road and not paused, dt, voice_player.playing
-	)
+	sound.update_mix(game.splash, 1.0 - game.power, dt, voice_player.playing)
 	ui.hud_hidden = hud_hidden
 	ui.queue_redraw()
 
@@ -376,7 +374,7 @@ func _interpolate(key: String, f: float) -> Variant:
 	return lerp(a, b, f)
 
 
-func _render_frame(dt: float, f: float) -> void:
+func _render_frame(f: float) -> void:
 	var p := {}
 	for key in _current:
 		p[key] = _interpolate(key, f)
@@ -387,7 +385,7 @@ func _render_frame(dt: float, f: float) -> void:
 	p.view = view
 	p.zoom = 1.0 + mirror_focus * 0.24
 	p.t = t
-	street.drive(game, p, dt)
+	street.render_frame(game, p)
 	cockpit.render_frame(game, p, mirror_focus, vibration, motion_scale)
 	ui.pulse = t
 	var night := 0.0
@@ -416,7 +414,8 @@ func _play_voice(index: int) -> void:
 	if ResourceLoader.exists(clip_path):
 		voice_player.stream = load(clip_path)
 		voice_player.volume_db = -80.0 if muted else -1.2
-		voice_player.play()
+		if sound.has_output:
+			voice_player.play()
 
 
 func _notification(what: int) -> void:

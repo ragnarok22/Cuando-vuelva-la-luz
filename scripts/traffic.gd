@@ -104,7 +104,7 @@ func tail_light() -> float:
 	return clampf(maxf(tail_lights * 0.32 + brake_light * 0.68, flicker), 0.0, 1.0)
 
 
-## ahead: {s, x, v} of the closest body ahead in this lane, or {}.
+## ahead: {s, speed} of the closest body ahead in this lane, or {}.
 func step(dt: float, ahead: Dictionary) -> void:
 	_clock += dt
 	signal_time = maxf(0.0, signal_time - dt)

@@ -42,8 +42,8 @@ integration: ## Test the game scene and controls
 frame-rate: ## Compare driving at 30, 60 and 120 FPS
 	@for fps in 30 60 120; do \
 		$(T) $(GODOT) --headless --path . --fixed-fps $$fps --script res://tests/frame_rate.gd; \
-	done | awk '/^FRAME_RATE / {sub(/fps=[0-9]+ /, ""); results[$$0]++; runs++} \
-		END {if (runs != 3 || results[$$0] != 3) {print "FAIL: missing or inconsistent frame rate results"; exit 1} \
+	done | awk '/^FRAME_RATE / {sub(/fps=[0-9]+ /, ""); if (++runs == 1) first = $$0; if ($$0 != first) failed = 1} \
+		END {if (runs != 3 || failed) {print "FAIL: missing or inconsistent frame rate results"; exit 1} \
 		print "Driving matches at 30, 60 and 120 FPS"}'
 
 layers: ## Rebuild art/layers/ from art/cockpit.png

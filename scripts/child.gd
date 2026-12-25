@@ -101,7 +101,7 @@ func start(run_seed: int) -> void:
 	_breathe(0.0)
 
 
-## v is the journey; events and hits are this step's outputs and suspension impulses.
+## Events and hits are the journey's outputs and suspension impulses for this step.
 func step(dt: float, journey, events: Array, hits: Array) -> void:
 	_clock += dt
 	_eye_contact = _eye_contact + dt if journey.looking_in_mirror else 0.0

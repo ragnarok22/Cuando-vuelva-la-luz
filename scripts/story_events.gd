@@ -3,12 +3,13 @@ extends RefCounted
 ## WAITING → WARNING → OPPORTUNITY → RESOLUTION → DONE. The outcome
 ## depends on what the driver does on the road. The player reads the
 ## scene and the child comments on the result recorded in the history.
-## Only a crash sends the car back to a checkpoint.
+## A crash or driving past the house can send the car back to a checkpoint.
+
+enum Phase { WAITING, WARNING, OPPORTUNITY, RESOLUTION, DONE }
 
 const Road := preload("res://scripts/road.gd")
 const TrafficCar := preload("res://scripts/traffic.gd")
 
-enum Phase { WAITING, WARNING, OPPORTUNITY, RESOLUTION, DONE }
 ## Treat speeds below 2 km/h as stopped.
 const STOP_SPEED := 2.0 / 3.6
 const ISLAND_X := 4.3
@@ -276,11 +277,11 @@ func _dialogue(journey) -> void:
 
 func _idle_hint(journey, dt: float) -> void:
 	_stopped_time = _stopped_time + dt if journey.car.speed < 0.3 else 0.0
-	if _stopped_time > 7.0 and journey.hint_time <= 0.0 and not _expects_stop(journey):
+	if _stopped_time > 7.0 and journey.hint_time <= 0.0 and not _expects_stop():
 		journey.show_hint("W  ·  ACELERAR", 3.0)
 
 
-func _expects_stop(journey) -> bool:
+func _expects_stop() -> bool:
 	var event := current()
 	return (
 		not event.is_empty()
@@ -857,7 +858,7 @@ func horn(journey) -> void:
 			event.taps.append(journey.clock)
 
 
-func contact(_journey, c: Dictionary) -> void:
+func record_contact() -> void:
 	var event := current()
 	if event.is_empty():
 		return
@@ -875,7 +876,7 @@ func save_state() -> Dictionary:
 	}
 
 
-func restore_state(_journey, d: Dictionary) -> void:
+func restore_state(d: Dictionary) -> void:
 	entries = d.entries.duplicate(true)
 	index = d.index
 	ambience = d.ambience.duplicate(true)

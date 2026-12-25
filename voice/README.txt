@@ -1,14 +1,14 @@
-La voz del padre
+Dad’s voice
 
-Las cinco vueltas y la llegada a casa usan una voz ficticia generada con Sound. Los subtítulos están en RADIO, en scripts/viaje.gd. El reproductor de scripts/juego.gd espera los siguientes nombres.
+The five laps and the arrival home use a fictional voice generated with Sound. The Spanish subtitles are in RADIO in scripts/journey.gd. The player in scripts/game.gd loads the following files in order:
 
-uno.ogg     ¿Me copias, mijo? Si ves algo raro, dame un cambio de luces.
-dos.ogg     Fíjate bien, mi vida. Ese carro de alante es el mío.
-tres.ogg    ¿Te acuerdas de la matiné? ¡No nos perdíamos un domingo tú y yo!
-cuatro.ogg  Tranquilo, mijo. Se fue la luz. Mira por el espejo.
-cinco.ogg   Ya estamos llegando a casa. Esta vez… no me sueltes la mano.
-fin.ogg     Llegamos, mi niño. Ya puedes apagar el carro.
+one.ogg      ¿Me copias, mijo? Si ves algo raro, dame un cambio de luces.
+two.ogg      Fíjate bien, mi vida. Ese carro de alante es el mío.
+three.ogg    ¿Te acuerdas de la matiné? ¡No nos perdíamos un domingo tú y yo!
+four.ogg     Tranquilo, mijo. Se fue la luz. Mira por el espejo.
+five.ogg     Ya estamos llegando a casa. Esta vez… no me sueltes la mano.
+arrival.ogg  Llegamos, mi niño. Ya puedes apagar el carro.
 
-Las pistas son Ogg Vorbis mono a 32 kHz, sin bucle. La voz se conserva seca porque el juego añade la sintonía y mezcla el ambiente en tiempo real. Para sustituir una frase, conserva el nombre, deja menos de 5 segundos por intervención y mantén los picos por debajo de −3 dB.
+Use mono Ogg Vorbis at 32 kHz with looping disabled. Keep the voice dry because the game adds radio tuning and mixes the ambience in real time. When replacing a line, keep its filename, use a clip shorter than five seconds and keep peaks below −3 dB.
 
-Godot importa estos audios al abrir el proyecto. Las versiones exportadas se actualizan al exportar de nuevo.
+Godot imports the clips when the project opens. Export the game again to include updated recordings.

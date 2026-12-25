@@ -6,6 +6,8 @@ extends Node
 ## the left and the arcades are on the right. A limiter on the master bus
 ## prevents clipping.
 
+const HEADLIGHTS := preload("res://audio/headlights.ogg")
+const IMPACT := preload("res://audio/impact.ogg")
 const LOOPS := {
 	"engine_block": preload("res://audio/engine_block.ogg"),
 	"asphalt": preload("res://audio/asphalt.ogg"),
@@ -16,27 +18,27 @@ const LOOPS := {
 
 ## Track name: [stream, volume, bus, min pitch, max pitch, duration (0 = full clip)].
 const EVENTS := {
-	"flash_lights": [preload("res://audio/headlights.ogg"), 0.48, "Master", 0.96, 1.04, 0.0],
+	"flash_lights": [HEADLIGHTS, 0.48, "Master", 0.96, 1.04, 0.0],
 	"honk": [preload("res://audio/horn.ogg"), 0.56, "Master", 1.0, 1.0, 0.0],
 	"success": [preload("res://audio/success.ogg"), 0.5, "Master", 1.0, 1.0, 0.0],
 	"error": [preload("res://audio/error.ogg"), 0.45, "Master", 1.0, 1.0, 0.0],
 	"radio": [preload("res://audio/radio.ogg"), 0.51, "Master", 1.0, 1.0, 0.0],
-	"impact": [preload("res://audio/impact.ogg"), 0.62, "Side", 0.92, 1.05, 0.0],
-	"crash": [preload("res://audio/impact.ogg"), 0.85, "Side", 0.72, 0.78, 0.0],
-	"pothole": [preload("res://audio/impact.ogg"), 0.6, "Side", 0.55, 0.66, 0.0],
-	"door": [preload("res://audio/impact.ogg"), 0.34, "Arcade", 1.25, 1.35, 0.0],
-	"blackout": [preload("res://audio/headlights.ogg"), 0.42, "Arcade", 0.52, 0.58, 0.0],
-	"scrape": [preload("res://audio/asphalt.ogg"), 0.55, "Side", 1.8, 2.1, 0.45],
-	"scraping": [preload("res://audio/asphalt.ogg"), 0.38, "Side", 2.2, 2.5, 0.22],
-	"splash_sound": [preload("res://audio/surf.ogg"), 0.5, "Side", 1.55, 1.8, 0.7],
-	"splash_event": [preload("res://audio/surf.ogg"), 0.62, "Sea", 1.15, 1.25, 1.6],
-	"wave": [preload("res://audio/surf.ogg"), 0.75, "Sea", 0.82, 0.9, 2.6],
-	"waves": [preload("res://audio/surf.ogg"), 0.4, "Sea", 0.95, 1.0, 2.2],
-	"absence": [preload("res://audio/shadow.ogg"), 0.5, "Master", 0.8, 0.8, 2.4],
+	"impact": [IMPACT, 0.62, "Side", 0.92, 1.05, 0.0],
+	"crash": [IMPACT, 0.85, "Side", 0.72, 0.78, 0.0],
+	"pothole": [IMPACT, 0.6, "Side", 0.55, 0.66, 0.0],
+	"door": [IMPACT, 0.34, "Arcade", 1.25, 1.35, 0.0],
+	"blackout": [HEADLIGHTS, 0.42, "Arcade", 0.52, 0.58, 0.0],
+	"scrape": [LOOPS.asphalt, 0.55, "Side", 1.8, 2.1, 0.45],
+	"scraping": [LOOPS.asphalt, 0.38, "Side", 2.2, 2.5, 0.22],
+	"splash_sound": [LOOPS.surf, 0.5, "Side", 1.55, 1.8, 0.7],
+	"splash_event": [LOOPS.surf, 0.62, "Sea", 1.15, 1.25, 1.6],
+	"wave": [LOOPS.surf, 0.75, "Sea", 0.82, 0.9, 2.6],
+	"waves": [LOOPS.surf, 0.4, "Sea", 0.95, 1.0, 2.2],
+	"absence": [LOOPS.shadow, 0.5, "Master", 0.8, 0.8, 2.4],
 	"ending": [preload("res://audio/ending.ogg"), 0.73, "Master", 1.0, 1.0, 0.0],
 	"engine": [preload("res://audio/engine.ogg"), 0.49, "Master", 1.0, 1.0, 0.0],
-	"wipe_time": [preload("res://audio/wipers.ogg"), 0.22, "Master", 0.97, 1.03, 0.0],
-	"hard_braking": [preload("res://audio/asphalt.ogg"), 0.5, "Master", 1.55, 1.7, 0.8]
+	"wipers": [preload("res://audio/wipers.ogg"), 0.22, "Master", 0.97, 1.03, 0.0],
+	"hard_braking": [LOOPS.asphalt, 0.5, "Master", 1.55, 1.7, 0.8]
 }
 
 ## Journey events that share another event's sound.
@@ -46,11 +48,11 @@ const TRACK_RPM := 1020.0
 
 ## Rain intensity relative to normal (1). Silence the windshield when the rain stops.
 var rain := 1.0
+var has_output := true
 var _tracks := {}
 var _levels := {}
 var _stop_times := {}
 var _muted := false
-var has_output := true
 var _startup := 0.0
 var _rpm := 720.0
 var _engine_load := 0.0
@@ -153,7 +155,7 @@ func drive(car, active: bool, dt: float) -> void:
 	_panner.pan = lerpf(_panner.pan, 0.0, 1.0 - exp(-1.5 * step))
 
 
-func update_mix(splash: float, darkness: float, active: bool, delta: float, speaking: bool) -> void:
+func update_mix(splash: float, darkness: float, delta: float, speaking: bool) -> void:
 	var step := maxf(0.0, delta)
 	_clock += step
 	_shadow = lerpf(_shadow, clampf(darkness, 0.0, 1.0), 1.0 - exp(-2.0 * step))

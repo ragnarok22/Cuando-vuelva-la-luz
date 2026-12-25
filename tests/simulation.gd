@@ -46,14 +46,14 @@ func simulate(journey: Journey, seconds: float, m: Dictionary) -> void:
 
 ## Standalone car on a straight course without road edges or collisions.
 ## Use the same default resource as the game: data/driving.tres.
-func make_car() -> Vehicle:
+func _make_car() -> Vehicle:
 	var c := Vehicle.new()
 	c.place(0.0, 0.0, 0.0)
 	return c
 
 
 func test_vehicle() -> void:
-	var c := make_car()
+	var c := _make_car()
 	check(
 		c.settings.resource_path == "res://data/driving.tres", "the settings come from the resource"
 	)
@@ -70,7 +70,7 @@ func test_vehicle() -> void:
 		c.step(DT, 1.0, 0.0, 0.0)
 	check(c.kmh() >= 60.0 and c.kmh() <= 65.0, "top speed is 60-65 km/h (%.1f)" % c.kmh())
 	# Brake on wet pavement from 40 km/h.
-	c = make_car()
+	c = _make_car()
 	c.speed = 40.0 / 3.6
 	c.gear = 2
 	var s0 := c.s
@@ -89,7 +89,7 @@ func test_vehicle() -> void:
 		c.step(DT, 0.0, 1.0, 0.0)
 	check(c.speed == 0.0 and absf(c.s - stopped) < 1e-6, "S holds the car still without reversing")
 	# Steering at rest turns the wheels without moving the car.
-	c = make_car()
+	c = _make_car()
 	var stationary_time := [c.s, c.world_x, c.heading]
 	for i in 300:
 		c.step(DT, 0.0, 0.0, 1.0)
@@ -106,7 +106,7 @@ func test_vehicle() -> void:
 	c.speed = 16.0
 	check(c.available_steering() < slow * 0.4, "steering sensitivity decreases with speed")
 	# A short key press produces a small correction without a lateral jump.
-	c = make_car()
+	c = _make_car()
 	c.speed = 13.0
 	c.gear = 2
 	var x0 := c.world_x
@@ -117,7 +117,7 @@ func test_vehicle() -> void:
 	var detour := c.world_x - x0
 	check(detour > 0.05 and detour < 1.2, "a short tap makes a small correction (%.2f m)" % detour)
 	# Release W and let the car coast to a stop.
-	c = make_car()
+	c = _make_car()
 	c.speed = 50.0 / 3.6
 	c.gear = 3
 	c.step(DT, 0.0, 0.0, 0.0)
@@ -215,7 +215,7 @@ func test_continuity() -> void:
 
 
 ## Use the same pothole and seed to compare braking, accelerating and swerving.
-func drive_over_pothole(run_seed: int, action: String) -> Dictionary:
+func _drive_over_pothole(run_seed: int, action: String) -> Dictionary:
 	var journey := Journey.new()
 	journey.start(true, run_seed)
 	var b: Dictionary = journey.potholes[0]
@@ -265,9 +265,9 @@ func drive_over_pothole(run_seed: int, action: String) -> Dictionary:
 
 func test_pothole() -> void:
 	for run_seed in [20260237, 7]:
-		var slow_down := drive_over_pothole(run_seed, "slow_down")
-		var speed_up := drive_over_pothole(run_seed, "speed_up")
-		var dodge := drive_over_pothole(run_seed, "dodge")
+		var slow_down := _drive_over_pothole(run_seed, "slow_down")
+		var speed_up := _drive_over_pothole(run_seed, "speed_up")
+		var dodge := _drive_over_pothole(run_seed, "dodge")
 		print(
 			(
 				"  pothole %d: brake %s · accelerate %s · dodge %s"
@@ -408,7 +408,7 @@ func test_frame_rates() -> void:
 	# Compare the trajectory at 30, 60 and 120 steps per second.
 	var results := []
 	for hz in [30.0, 60.0, 120.0]:
-		var c := make_car()
+		var c := _make_car()
 		var dt: float = 1.0 / hz
 		for i in int(hz * 6.0):
 			c.step(dt, 1.0, 0.0, 0.0)
@@ -423,7 +423,7 @@ func test_frame_rates() -> void:
 	)
 
 
-func test_route(short_trip: bool, profile: String, path_choice: String) -> Dictionary:
+func _drive_route(short_trip: bool, profile: String, path_choice: String) -> Dictionary:
 	var journey := Journey.new()
 	journey.start(short_trip)
 	var driver := TestDriver.new(profile, path_choice)
@@ -474,7 +474,7 @@ func test_route(short_trip: bool, profile: String, path_choice: String) -> Dicti
 func test_routes() -> void:
 	for short_trip in [true, false]:
 		for path_choice in ["red_car", "arcade"]:
-			var r := test_route(short_trip, "cautious", path_choice)
+			var r := _drive_route(short_trip, "cautious", path_choice)
 			var route_name: String = ("short " if short_trip else "full ") + path_choice
 			check(r.finish, "route %s: actual controls can finish the game" % route_name)
 			check(r.story_events == 15, "route %s: 15 story events" % route_name)
@@ -509,7 +509,7 @@ func test_routes() -> void:
 					"the final event is arriving home"
 				)
 	# Even reckless driving should allow recovery at a valid point.
-	var t := test_route(true, "reckless", "red_car")
+	var t := _drive_route(true, "reckless", "red_car")
 	check(t.mistakes > 0, "full throttle without dodging has consequences")
 	var journey: Journey = t.journey
 	check(
@@ -805,8 +805,8 @@ func test_anomalies() -> void:
 
 
 func test_seed() -> void:
-	var a := test_route(true, "cautious", "red_car")
-	var b := test_route(true, "cautious", "red_car")
+	var a := _drive_route(true, "cautious", "red_car")
+	var b := _drive_route(true, "cautious", "red_car")
 	check(a.t == b.t and a.success == b.success, "same seed, same journey")
 
 

@@ -5,6 +5,9 @@ extends Node3D
 # of lights can change intensity at once.
 
 const Road := preload("res://scripts/road.gd")
+const CAR_BODY_SHADER := preload("res://shaders/car_body.gdshader")
+const STOREFRONTS := preload("res://art/storefronts.png")
+const FOAM_TEXTURE := preload("res://art/cockpit.png")
 const BLOCK_COUNT := 23
 const MAX_PUDDLES := 16
 
@@ -41,15 +44,15 @@ func _ready() -> void:
 	asphalt.shader = preload("res://shaders/street.gdshader")
 	asphalt.set_shader_parameter("stone", preload("res://art/pavement.png"))
 	asphalt.set_shader_parameter("arcades", preload("res://art/arcades.png"))
-	asphalt.set_shader_parameter("storefronts", preload("res://art/storefronts.png"))
+	asphalt.set_shader_parameter("storefronts", STOREFRONTS)
 	Road.set_uniforms(asphalt)
 	night.shader = preload("res://shaders/sky.gdshader")
 	night.set_shader_parameter("sky", preload("res://art/skyline.png"))
 	fog_material.shader = preload("res://shaders/light.gdshader")
 	wave.shader = preload("res://shaders/waves.gdshader")
-	wave.set_shader_parameter("foam", preload("res://art/cockpit.png"))
+	wave.set_shader_parameter("foam", FOAM_TEXTURE)
 	large_wave.shader = wave.shader
-	large_wave.set_shader_parameter("foam", preload("res://art/cockpit.png"))
+	large_wave.set_shader_parameter("foam", FOAM_TEXTURE)
 	cam.near = 0.14
 	cam.far = 550.0
 	cam.name = "Driver"
@@ -305,7 +308,7 @@ func _car_body(
 	var body := MeshInstance3D.new()
 	body.mesh = st.commit()
 	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://shaders/car_body.gdshader")
+	mat.shader = CAR_BODY_SHADER
 	mat.set_shader_parameter("color", color)
 	body.material_override = mat
 	return body
@@ -327,7 +330,7 @@ func _build_car(model: String) -> Dictionary:
 	)
 	node.add_child(body)
 	var wheel_material := ShaderMaterial.new()
-	wheel_material.shader = preload("res://shaders/car_body.gdshader")
+	wheel_material.shader = CAR_BODY_SHADER
 	wheel_material.set_shader_parameter("color", Color(0.03, 0.03, 0.035))
 	for i in 4:
 		var r := MeshInstance3D.new()
@@ -387,7 +390,7 @@ func _storefront(
 	node: Node3D, mat: ShaderMaterial, region: Rect2, width: float, height: float
 ) -> void:
 	mat.shader = preload("res://shaders/storefront.gdshader")
-	mat.set_shader_parameter("storefronts", preload("res://art/storefronts.png"))
+	mat.set_shader_parameter("storefronts", STOREFRONTS)
 	mat.set_shader_parameter(
 		"region", Vector4(region.position.x, region.position.y, region.size.x, region.size.y)
 	)
@@ -416,7 +419,7 @@ func _part(
 	var part := MeshInstance3D.new()
 	part.mesh = geometry
 	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://shaders/car_body.gdshader")
+	mat.shader = CAR_BODY_SHADER
 	mat.set_shader_parameter("color", color)
 	part.material_override = mat
 	part.position = pos
@@ -499,7 +502,7 @@ func _place(node: Node3D, s: float, x: float, h := 0.0, heading := NAN) -> void:
 
 
 ## Render the journey. The pose includes the interpolated car and head transforms.
-func drive(journey, p: Dictionary, dt: float) -> void:
+func render_frame(journey, p: Dictionary) -> void:
 	var s: float = p.s
 	var heading: float = p.heading
 	var t: float = p.t
@@ -599,7 +602,7 @@ func _update_cars(journey, p: Dictionary) -> void:
 			if (
 				child_node is MeshInstance3D
 				and child_node.material_override is ShaderMaterial
-				and child_node.material_override.shader.resource_path.ends_with("car_body.gdshader")
+				and child_node.material_override.shader == CAR_BODY_SHADER
 			):
 				_light(child_node.material_override, journey)
 	asphalt.set_shader_parameter("car_visible", 1.0 if red_car_position.y > -900.0 else 0.0)

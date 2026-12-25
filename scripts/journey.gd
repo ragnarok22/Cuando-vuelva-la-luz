@@ -3,6 +3,8 @@ extends RefCounted
 ## Call step(dt, controls) at a fixed rate. The seed determines every
 ## random choice, so replaying the same inputs reproduces the journey.
 
+enum State { TITLE, DRIVING, RECOVERING, TRANSITION, ENDING }
+
 const Road := preload("res://scripts/road.gd")
 const Vehicle := preload("res://scripts/vehicle.gd")
 const TrafficCar := preload("res://scripts/traffic.gd")
@@ -10,7 +12,6 @@ const Collisions := preload("res://scripts/collisions.gd")
 const StoryEvents := preload("res://scripts/story_events.gd")
 const Anomalies := preload("res://scripts/anomalies.gd")
 
-enum State { TITLE, DRIVING, RECOVERING, TRANSITION, ENDING }
 const TITLES := ["La misma curva", "El último botero", "La matiné", "El apagón", "De vuelta a casa"]
 ## These subtitles match the recordings in voice/. Update them together.
 const RADIO := [
@@ -322,7 +323,7 @@ func repeat_lap() -> void:
 
 func wipe() -> void:
 	wiper_time = 0.0
-	emit_event("wipe_time")
+	emit_event("wipers")
 
 
 func _move(dt: float, controls: Dictionary) -> void:
@@ -401,7 +402,7 @@ func _handle_contact(c: Dictionary, h: float) -> void:
 	if c.type == "crash":
 		emit_event("crash", 1.0, c.side)
 		impulses.append({"strength": 1.4, "side": c.side, "axis": 1})
-		story_events.contact(self, c)
+		story_events.record_contact()
 		recover("Choque. Otra vez la misma curva.")
 		return
 	if fresh:
@@ -413,7 +414,7 @@ func _handle_contact(c: Dictionary, h: float) -> void:
 				"axis": 1 if key != "seawall" and key != "curb" else 0
 			}
 		)
-		story_events.contact(self, c)
+		story_events.record_contact()
 	else:
 		# Keep the scraping sound going while the surfaces touch.
 		emit_event("scraping", clampf(car.speed / 12.0, 0.1, 1.0) * h * 60.0, c.side)
@@ -583,7 +584,7 @@ func restore_checkpoint() -> void:
 	puddles = w.puddles.duplicate(true)
 	islands = w.islands.duplicate(true)
 	landmarks = w.landmarks.duplicate()
-	story_events.restore_state(self, _checkpoint.story_events)
+	story_events.restore_state(_checkpoint.story_events)
 	splash = 0.0
 	_contacts.clear()
 	_clear_spot()

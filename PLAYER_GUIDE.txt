@@ -1,43 +1,43 @@
 CUANDO VUELVA LA LUZ
-La Habana, 02:37 a. m.    /    Versión jugable 0.2.0
+Havana, 2:37 a.m.    /    Playable build 0.2.0
 
-CÓMO EMPEZAR
+GETTING STARTED
 
-Si descargaste la aplicación para Mac, descomprime el ZIP y abre «Cuando vuelva la luz.app». El paquete universal contiene versiones para Apple Silicon (macOS 13 o posterior) e Intel (macOS 11 o posterior). Funciona sin conexión y trae su propio motor. Se firmó de manera local para pruebas, sin notarización de Apple.
+If you downloaded the Mac app, unzip it and open “Cuando vuelva la luz.app”. The universal package supports Apple Silicon (macOS 13 or later) and Intel (macOS 11 or later). It includes the engine and runs offline. This test build is signed locally and has not been notarized by Apple.
 
-Si macOS bloquea la apertura, hay una opción que no requiere cambios de seguridad. Descomprime el ZIP del proyecto editable, abre Godot 4.8, selecciona Importar, elige malecon/project.godot, abre el proyecto y espera la importación inicial. Pulsa el botón de reproducir arriba a la derecha o F5 (fn + F5 en algunos teclados Mac).
+If macOS blocks the app, you can run the editable project without changing your security settings. Unzip the project, open Godot 4.8, choose Import and select project.godot. Open the project and wait for the first import to finish. Click Play in the top right or press F5 (fn + F5 on some Mac keyboards).
 
-EL VIAJE
+THE JOURNEY
 
-El niño del asiento trasero eres tú a los ocho años. Tu padre te guía por la radio. Son cinco vueltas al Malecón y cada vuelta trae tres momentos. Esta vez manejas tú: el carro está parado hasta que pisas W, y la curva no se toma sola.
+The child in the back seat is you at eight years old. Your father guides you over the radio. You’ll drive five laps along the Malecón, with three story events on each lap. This time you’re at the wheel. Press W to get moving and steer through the bends.
 
-Nadie te dirá la respuesta. Mira la calle: baches y charcos que brillan con los faros, el carro rojo que frena o te hace luces, el cine que se enciende en el apagón, las olas que saltan el muro, el retrovisor. Responde con los mandos de siempre: frenar, esquivar, cambiar de carril, dar luces, limpiar el cristal, mirar el espejo, tocar el claxon o parar. Un error pequeño cuesta poco. Si chocas fuerte, vuelves a un punto seguro de la misma vuelta. Si te quedas quieto, aparece una pista discreta.
+Watch the road and the mirror. Headlights pick out potholes and puddles. The red car brakes or flashes its lights. A cinema lights up during a blackout. Waves break over the seawall. Respond by braking, swerving, changing lanes, flashing the headlights, wiping the windshield, checking the mirror, honking or stopping. A minor mistake costs little. A hard crash returns you to a safe spot on the same lap. If you stay still, a hint appears.
 
-En el menú, Enter inicia el viaje completo, de unos nueve o diez minutos a ritmo tranquilo. T inicia la prueba corta, de unos dos minutos y medio, con los mismos quince momentos, tramos más cortos y menos diálogo.
+From the menu, press Enter for the full journey, about nine or ten minutes at a relaxed pace. Press T for a shorter drive of about two and a half minutes. It has the same fifteen events, shorter stretches of road and less dialogue.
 
-PRIMER MINUTO
+YOUR FIRST MINUTE
 
-Pisa W y escucha el motor. Hay un bache junto a un charco iluminado: esquívalo con A/D o frena antes de pisarlo. El carro rojo arranca y frena delante de ti, así que guarda distancia o cámbiate de carril si está libre. En la curva, corrige el volante. Cuando una ola golpee el muro, limpia el cristal con L. Si las cuadras se apagan y aparece un cine, entra despacio por el carril de los portales.
+Press W and listen to the engine. Look for a pothole beside a bright puddle. Steer around it with A/D or brake before you reach it. The red car pulls away and brakes ahead of you. Give it room or change lanes when it’s safe. Steer through the bend. When a wave hits the wall, press L to clear the windshield. If the street goes dark and a cinema appears, approach slowly in the lane by the arcades.
 
-CONTROLES
+CONTROLS
 
-W / S o flechas arriba/abajo Acelerar / frenar (S no da marcha atrás)
-A / D o flechas izq./der.    Girar el volante
-Espacio o clic izquierdo     Cambio de luces
-R o clic derecho sostenido   Acercarte al retrovisor
-L                            Limpiaparabrisas
-H                            Claxon
-Ratón o trackpad             Mover la cabeza (no cambia el rumbo)
-Esc                          Pausa y controles
-Q durante la pausa           Volver al menú
-V                            Ocultar indicadores
-N                            Movimiento reducido
-F                            Pantalla completa
-M                            Activar o silenciar el sonido
-Enter al final               Repetir el viaje
+W / S or Up / Down           Accelerate / brake (S does not reverse)
+A / D or Left / Right        Steer
+Space or left-click          Flash the headlights
+Hold R or right-click        Look closer at the rearview mirror
+L                            Wipe the windshield
+H                            Honk
+Mouse or trackpad            Move your head without steering
+Esc                          Pause and view controls
+Q while paused               Return to the menu
+V                            Hide indicators
+N                            Reduce motion
+F                            Toggle fullscreen
+M                            Mute or unmute
+Enter at the end             Replay the journey
 
-Las seis frases del padre se oyen por la radio y tienen subtítulos. Hay destellos breves, cambios de iluminación y movimiento de cámara; N lo reduce.
+The interface and dialogue are in Spanish. All six of your father’s radio messages have subtitles. The game includes brief flashes, lighting changes and camera movement. Press N to reduce motion.
 
-CRÉDITOS
+CREDITS
 
-Creado con Godot Engine 4.8. Avisos del motor y dependencias en Godot.txt. Tipografías Bebas Neue, Inter y DM Mono distribuidas con sus licencias OFL. Efectos sonoros originales. Arte creado para este prototipo a partir del concepto de la cabina. La carretera es un escenario ficticio inspirado en el Malecón.
+Made with Godot Engine 4.8. See Godot.txt for engine and dependency notices. Bebas Neue, Inter and DM Mono are distributed under their respective OFL licenses. The sound effects are original. The artwork was created for this prototype from the cockpit concept. The fictional road is inspired by Havana’s Malecón.
