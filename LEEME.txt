@@ -31,7 +31,7 @@ F                            Pantalla completa
 M                            Activar o silenciar el sonido
 Enter tras un error          Reintentar enseguida
 
-La radio del padre usa efectos de sintonía y subtítulos. Esta versión no incluye voces grabadas. Hay destellos breves y cambios de iluminación.
+Las seis frases del padre se oyen por la radio y tienen subtítulos. Hay destellos breves y cambios de iluminación.
 
 CRÉDITOS
 

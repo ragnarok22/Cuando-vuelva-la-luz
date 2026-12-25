@@ -6,19 +6,19 @@ enum Estado {PORTADA, RUTA, ERROR, CRUCE, FIN}
 enum Tema {LUNA, CARRO, FAROL, ESPEJO}
 const TITULOS := ["La misma curva", "El último botero", "Matiné del domingo", "El apagón", "De vuelta a casa"]
 const RADIO := [
-    "¿Me copias, mi hijo? Si ves algo raro, hazme un cambio de luces.",
-    "Fíjate bien. El carro que va delante de ti es el mío.",
-    "¿Te acuerdas del cine? Los domingos te llevaba a la matiné.",
-    "No tengas miedo del apagón. Mira por el espejo.",
-    "Ya casi estamos en casa. Esta vez no me sueltes la mano.",
-    "Llegamos, mi hijo. Ya puedes apagar el carro."
+    "¿Me copias, mijo? Si ves algo raro, dame un cambio de luces.",
+    "Fíjate bien, mi vida. Ese carro de alante es el mío.",
+    "¿Te acuerdas de la matiné? ¡No nos perdíamos un domingo tú y yo!",
+    "Tranquilo, mijo. Se fue la luz. Mira por el espejo.",
+    "Ya estamos llegando a casa. Esta vez… no me sueltes la mano.",
+    "Llegamos, mi niño. Ya puedes apagar el carro."
 ]
 const NINO := [
     ["¿Por dónde te llevo, chama?", "Tú sabes el camino… tú también vivías ahí.", "Oye, ¿no acabamos de pasar por aquí?"],
     ["Mi papá manejaba uno igualito al tuyo.", "Tenía un reloj como ese. Hasta la misma correa.", "Mira la matrícula. Ese carro lleva años en el fondo del mar."],
     ["En esa esquina había un solar. ¿De dónde salió el cine?", "Papá me compraba un helado de mantecado al salir.", "Hoy es domingo. Y esa película se estrenó en el 58."],
     ["Dicen que cuando se va la luz uno ve a los que se fueron.", "Cuando vuelva la corriente, no mires para atrás.", "Yo me acuerdo de ti. Tú eres yo cuando sea grande."],
-    ["Hace veinticinco años que nadie me decía «mi hijo».", "El carro no cayó al mar solo. Papá me sacó por la ventanilla.", "Esta noche sí vamos a llegar los tres."]
+    ["Hace veinticinco años que nadie me decía «mijo».", "El carro no cayó al mar solo. Papá me sacó por la ventanilla.", "Esta noche sí vamos a llegar los tres."]
 ]
 const ORDEN := [[0,0,0],[1,1,1],[2,2,2],[3,3,3],[0,3,1]]
 const PRUEBAS := [[true,false,true],[false,true,true],[true,true,false],[false,true,false],[true,false,true]]

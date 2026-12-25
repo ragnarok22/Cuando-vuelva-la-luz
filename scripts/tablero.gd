@@ -151,7 +151,7 @@ func _draw() -> void:
             fondo_menu()
             texto("LA HABANA    /    "+viaje.crono()+" DE VIAJE",103,167,19,ORO,MONO)
             texto("Llegó la luz",99,332,139,MARFIL,TITULO)
-            texto("«Llegamos, mi hijo. Ya puedes apagar el carro.»",103,411,25,MARFIL)
+            texto("«"+viaje.narracion+"»",103,411,25,MARFIL)
             texto("Por primera vez en veinticinco años, oyes a tu padre",103,471,21,GRIS)
             texto("cerrar la puerta del carro frente a tu casa.",103,505,21,GRIS)
             texto("5 VUELTAS    /    15 SEÑALES    /    %d ERRORES"%viaje.errores,102,576,17,AGUA,MONO)
