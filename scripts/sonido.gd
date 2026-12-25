@@ -109,7 +109,9 @@ func _buses() -> void:
 			_lateral = AudioServer.get_bus_effect(indice, 0)
 
 
-func _crear(nombre: String, flujo: AudioStreamOggVorbis, bucle: bool, bus: String) -> AudioStreamPlayer:
+func _crear(
+	nombre: String, flujo: AudioStreamOggVorbis, bucle: bool, bus: String
+) -> AudioStreamPlayer:
 	var pista := AudioStreamPlayer.new()
 	pista.name = nombre.capitalize()
 	# Los efectos que comparten grabación con un fondo usan su propia copia sin bucle.
@@ -139,13 +141,17 @@ func conducir(coche, activo: bool, dt: float) -> void:
 	_carga = lerpf(_carga, objetivo_carga, 1.0 - exp(-9.0 * paso))
 	_corte = 1.0 if coche.cambio > 0.0 else maxf(0.0, _corte - paso * 5.0)
 	_rodar = lerpf(_rodar, clampf(coche.v / 18.0, 0.0, 1.0), 1.0 - exp(-6.0 * paso))
-	_agua = lerpf(_agua, clampf(maxf(coche.agua_izq, coche.agua_der), 0.0, 1.0), 1.0 - exp(-8.0 * paso))
+	_agua = lerpf(
+		_agua, clampf(maxf(coche.agua_izq, coche.agua_der), 0.0, 1.0), 1.0 - exp(-8.0 * paso)
+	)
 	var frenando: float = coche.freno * clampf(coche.v / 6.0, 0.0, 1.0) if activo else 0.0
 	_freno = lerpf(_freno, frenando, 1.0 - exp(-12.0 * paso))
 	_lateral.pan = lerpf(_lateral.pan, 0.0, 1.0 - exp(-1.5 * paso))
 
 
-func actualizar(salpicadura: float, oscuridad: float, activo: bool, delta: float, habla: bool) -> void:
+func actualizar(
+	salpicadura: float, oscuridad: float, activo: bool, delta: float, habla: bool
+) -> void:
 	var paso := maxf(0.0, delta)
 	_reloj += paso
 	_sombra = lerpf(_sombra, clampf(oscuridad, 0.0, 1.0), 1.0 - exp(-2.0 * paso))
@@ -205,7 +211,21 @@ func efecto(nombre: String, fuerza := 1.0, lado := 0.0) -> void:
 	if datos[2] == "Lateral":
 		_lateral.pan = clampf(lado, -1.0, 1.0) * 0.8
 	var base: float = datos[1]
-	if clave in ["golpe", "bache", "roce", "raspa", "chapoteo", "salpica", "ola", "oleaje", "puerta", "apagon"]:
+	if (
+		clave
+		in [
+			"golpe",
+			"bache",
+			"roce",
+			"raspa",
+			"chapoteo",
+			"salpica",
+			"ola",
+			"oleaje",
+			"puerta",
+			"apagon"
+		]
+	):
 		base *= clampf(0.35 + 0.65 * f, 0.2, 1.2)
 	_nivel(clave, base)
 	pista.pitch_scale = _azar.randf_range(datos[3], datos[4])

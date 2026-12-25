@@ -33,7 +33,15 @@ func _init(p := "prudente", c := "rojo") -> void:
 
 
 func mandos(v, dt: float) -> Dictionary:
-	var m := {"acelerar": 0.0, "frenar": 0.0, "girar": 0.0, "luces": false, "claxon": false, "limpiar": false, "espejo": false}
+	var m := {
+		"acelerar": 0.0,
+		"frenar": 0.0,
+		"girar": 0.0,
+		"luces": false,
+		"claxon": false,
+		"limpiar": false,
+		"espejo": false
+	}
 	var c = v.coche
 	if v.vuelta != _vuelta:
 		_vuelta = v.vuelta
@@ -85,7 +93,13 @@ func mandos(v, dt: float) -> Dictionary:
 			_pedir_luces(m)
 		_ultimo_rojo = parpadea
 	# La fachada del cine parpadea al fondo: hacerle luces una vez.
-	if v.cine.parpadeo > 0.5 and not v.cine.abierto and v.cine.s - c.s < 170.0 and v.cine.s - c.s > 20.0 and _cine_visto < 0.0:
+	if (
+		v.cine.parpadeo > 0.5
+		and not v.cine.abierto
+		and v.cine.s - c.s < 170.0
+		and v.cine.s - c.s > 20.0
+		and _cine_visto < 0.0
+	):
 		_cine_visto = v.reloj
 		_pedir_luces(m)
 	# Cine iluminado en una calle a oscuras: entrar despacio por los portales.
@@ -142,7 +156,13 @@ func mandos(v, dt: float) -> Dictionary:
 			if absf(c.lateral() - o.x) < 2.0 and d > 0.0:
 				meta = minf(meta, _parar_en(c, o.s - o.largo - 4.0) + 2.0)
 	# Esperar a que termine un recuerdo cuando se está parado bajo el cine.
-	if v.vuelta == 2 and not _recuerdo and v.cine.luz > 0.3 and absf(v.cine.s + 1.0 - c.s) < 6.0 and c.v < 0.5:
+	if (
+		v.vuelta == 2
+		and not _recuerdo
+		and v.cine.luz > 0.3
+		and absf(v.cine.s + 1.0 - c.s) < 6.0
+		and c.v < 0.5
+	):
 		_quieto += dt
 		if _quieto < 1.6 or v.duracion_texto > 0.0:
 			meta = 0.0
@@ -176,7 +196,12 @@ func _carril_libre(v, obstaculo) -> float:
 			continue
 		var libre := true
 		for o in v.otros:
-			if o != obstaculo and o.activo and absf(o.x - x) < 2.0 and absf(o.s - obstaculo.s) < 25.0:
+			if (
+				o != obstaculo
+				and o.activo
+				and absf(o.x - x) < 2.0
+				and absf(o.s - obstaculo.s) < 25.0
+			):
 				libre = false
 		if libre:
 			return x

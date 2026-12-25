@@ -31,22 +31,28 @@ const CUADRA := 64.0
 
 
 static func centro(s: float) -> float:
-	return (AMPLITUD.x * sin(FRECUENCIA.x * s + FASE.x)
+	return (
+		AMPLITUD.x * sin(FRECUENCIA.x * s + FASE.x)
 		+ AMPLITUD.y * sin(FRECUENCIA.y * s + FASE.y)
-		+ AMPLITUD.z * sin(FRECUENCIA.z * s + FASE.z))
+		+ AMPLITUD.z * sin(FRECUENCIA.z * s + FASE.z)
+	)
 
 
 ## dX/ds del eje.
 static func pendiente(s: float) -> float:
-	return (AMPLITUD.x * FRECUENCIA.x * cos(FRECUENCIA.x * s + FASE.x)
+	return (
+		AMPLITUD.x * FRECUENCIA.x * cos(FRECUENCIA.x * s + FASE.x)
 		+ AMPLITUD.y * FRECUENCIA.y * cos(FRECUENCIA.y * s + FASE.y)
-		+ AMPLITUD.z * FRECUENCIA.z * cos(FRECUENCIA.z * s + FASE.z))
+		+ AMPLITUD.z * FRECUENCIA.z * cos(FRECUENCIA.z * s + FASE.z)
+	)
 
 
 static func segunda(s: float) -> float:
-	return -(AMPLITUD.x * FRECUENCIA.x * FRECUENCIA.x * sin(FRECUENCIA.x * s + FASE.x)
+	return -(
+		AMPLITUD.x * FRECUENCIA.x * FRECUENCIA.x * sin(FRECUENCIA.x * s + FASE.x)
 		+ AMPLITUD.y * FRECUENCIA.y * FRECUENCIA.y * sin(FRECUENCIA.y * s + FASE.y)
-		+ AMPLITUD.z * FRECUENCIA.z * FRECUENCIA.z * sin(FRECUENCIA.z * s + FASE.z))
+		+ AMPLITUD.z * FRECUENCIA.z * FRECUENCIA.z * sin(FRECUENCIA.z * s + FASE.z)
+	)
 
 
 ## Rumbo de la tangente en s.

@@ -31,16 +31,23 @@ La simulación está separada de la representación. Todo lo que decide el juego
 - `scripts/sonido.gd` reutiliza los Ogg del proyecto. El motor sigue las rpm y la carga, con cortes al cambiar de marcha y retención. Rodadura mojada, chapoteo, bache, roce y golpe suenan distintos. El mar suena a la izquierda y los portales a la derecha. Un limitador evita saturar, y el fondo baja mientras habla la radio. La carpeta [voz](voz/LEEME.txt) contiene las seis intervenciones del padre. El juego se puede terminar aunque falten.
 - `scripts/juego.gd` conecta la simulación, los controles (InputMap registrado en código), los resortes de la carrocería, el sonido y los gráficos. La interfaz se dibuja en `scripts/tablero.gd`.
 
-## Comprobar
+## Tareas de desarrollo
 
 Desde la raíz del proyecto, con Godot 4.8 en el PATH (o `GODOT=/ruta/al/Godot`):
 
 ```sh
+make help           # lista todas las tareas
+make run            # importa los recursos y abre el juego
+make format         # aplica el formato a los archivos .gd
+make lint           # revisa el código con gdlint
+make typecheck      # comprueba la sintaxis y los tipos con Godot
 make pruebas        # importa y ejecuta las tres pruebas
 make ruta           # solo la simulación
 make cabina         # solo la integración con la escena
 make ritmo          # la misma conducción a 30, 60 y 120 FPS con el bucle real
 ```
+
+`format`, `lint` y `typecheck` revisan `scripts/`, `pruebas/` y `herramientas/`. Para `format` y `lint` necesitas [uv](https://docs.astral.sh/uv/): `uvx` descarga `gdtoolkit` la primera vez. Si ya tienes `gdformat` y `gdlint` en el PATH, puedes usar `make GDTOOLKIT= format` o `make GDTOOLKIT= lint`.
 
 - `pruebas/ruta.gd` (91 comprobaciones) cubre la dinámica (0–40 km/h, velocidad máxima, frenada en mojado, rodar sin gas), el reposo durante 10 s, girar parado y las correcciones cortas. También que solo con W no se termina, que no hay saltos laterales y que mirar no cambia la trayectoria. Prueba el bache con la misma semilla al frenar, acelerar o esquivar; roces, choques y reapariciones sin quedar atrapado; las dos rutas completas con un piloto que solo usa lo que ve un jugador y pulsa teclas digitales, y los gestos del niño.
 - `pruebas/cabina.gd` (57 comprobaciones) usa la escena real: mapa de controles, el niño que respira y parpadea, voces, pausa, silencio, volante dibujado, aguja, cabeza y faros, 30/60/120 FPS, una partida corta completa con teclas, el final con voz, repetir, menú, viaje completo y pausa al perder el foco.

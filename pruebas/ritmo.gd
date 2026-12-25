@@ -3,7 +3,15 @@ extends SceneTree
 ## Se ejecuta con --fixed-fps 30, 60 y 120: las tres posiciones deben coincidir.
 ## godot --headless --path . --fixed-fps 30 --script res://pruebas/ritmo.gd
 
-const GUION := [[0, "acelerar", true], [240, "izquierda", true], [270, "izquierda", false], [360, "derecha", true], [384, "derecha", false], [480, "acelerar", false], [480, "frenar", true]]
+const GUION := [
+	[0, "acelerar", true],
+	[240, "izquierda", true],
+	[270, "izquierda", false],
+	[360, "derecha", true],
+	[384, "derecha", false],
+	[480, "acelerar", false],
+	[480, "frenar", true]
+]
 
 var escena
 var paso := 0
@@ -33,7 +41,12 @@ func _fisica() -> void:
 	paso += 1
 	if paso == 600:
 		var c = escena.juego.coche
-		print("RITMO fps=%d pasos=%d X=%.4f s=%.4f rumbo=%.5f v=%.4f" % [Engine.get_frames_per_second(), paso, c.X, c.s, c.rumbo, c.v])
+		print(
+			(
+				"RITMO fps=%d pasos=%d X=%.4f s=%.4f rumbo=%.5f v=%.4f"
+				% [Engine.get_frames_per_second(), paso, c.X, c.s, c.rumbo, c.v]
+			)
+		)
 		escena.locutor.stop()
 		escena.sonido.detener()
 		quit()

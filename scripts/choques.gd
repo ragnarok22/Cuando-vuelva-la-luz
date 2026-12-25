@@ -45,12 +45,19 @@ static func limites(c: Vehiculo, dt: float) -> Dictionary:
 			c.rumbo = tangente + morro * 0.35
 	# Rozamiento mientras dura el contacto.
 	c.v = maxf(0.0, c.v - (2.4 + 1.5 * golpe) * dt - golpe * 0.12)
-	return {"tipo": tipo, "lado": lado, "fuerza": clampf(golpe / c.a.choque_grave, 0.15, 1.0), "contra": "muro" if lado < 0 else "bordillo"}
+	return {
+		"tipo": tipo,
+		"lado": lado,
+		"fuerza": clampf(golpe / c.a.choque_grave, 0.15, 1.0),
+		"contra": "muro" if lado < 0 else "bordillo"
+	}
 
 
 ## Separación entre dos rectángulos orientados. Devuelve el vector mínimo que
 ## aleja a A de B, o Vector2.ZERO si no se tocan.
-static func separacion(ca: Vector2, fa: Vector2, ea: Vector2, cb: Vector2, fb: Vector2, eb: Vector2) -> Vector2:
+static func separacion(
+	ca: Vector2, fa: Vector2, ea: Vector2, cb: Vector2, fb: Vector2, eb: Vector2
+) -> Vector2:
 	var ejes := [fa, Vector2(fa.y, -fa.x), fb, Vector2(fb.y, -fb.x)]
 	var mejor := INF
 	var eje_mejor := Vector2.ZERO
@@ -97,4 +104,11 @@ static func cuerpo(c: Vehiculo, o: Dictionary, dt: float) -> Dictionary:
 		c.v = maxf(0.0, resultado.dot(c.adelante()))
 	c.v = maxf(0.0, c.v - (1.8 + golpe) * dt)
 	var lado := signi(int(signf(-n.dot(c.derecha()))))
-	return {"tipo": tipo, "lado": lado, "fuerza": clampf(golpe / c.a.choque_grave, 0.15, 1.0), "contra": o.get("id", "cuerpo"), "empuje": mtv * (1.0 - reparto), "acercamiento": golpe}
+	return {
+		"tipo": tipo,
+		"lado": lado,
+		"fuerza": clampf(golpe / c.a.choque_grave, 0.15, 1.0),
+		"contra": o.get("id", "cuerpo"),
+		"empuje": mtv * (1.0 - reparto),
+		"acercamiento": golpe
+	}

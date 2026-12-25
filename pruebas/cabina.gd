@@ -76,10 +76,24 @@ func verificar_juego() -> void:
 	verificar(escena.TOMAS.size() == r.RADIO.size(), "una grabación por subtítulo")
 	for toma in escena.TOMAS:
 		var voz = load("res://voz/" + toma + ".ogg")
-		verificar(voz is AudioStreamOggVorbis and not voz.loop and voz.get_length() > 0. and voz.get_length() < 5., "voz " + toma)
+		verificar(
+			(
+				voz is AudioStreamOggVorbis
+				and not voz.loop
+				and voz.get_length() > 0.
+				and voz.get_length() < 5.
+			),
+			"voz " + toma
+		)
 	# Controles registrados en el mapa de entrada.
 	for accion in escena.ACCIONES:
-		verificar(InputMap.has_action(accion) and InputMap.action_get_events(accion).size() == escena.ACCIONES[accion].size(), "acción " + accion)
+		verificar(
+			(
+				InputMap.has_action(accion)
+				and InputMap.action_get_events(accion).size() == escena.ACCIONES[accion].size()
+			),
+			"acción " + accion
+		)
 	var ev := InputEventKey.new()
 	ev.physical_keycode = KEY_W
 	verificar(InputMap.event_is_action(ev, "acelerar"), "W acelera (tecla física)")
@@ -92,7 +106,10 @@ func verificar_juego() -> void:
 	verificar(r.corta and r.estado == 1, "T: prueba corta con la conducción nueva")
 	# El niño del retrovisor está vivo aunque el carro esté parado.
 	var nino: Polygon2D = escena.cabina.nino
-	verificar(nino != null and nino.get_parent() == escena.cabina.espejo, "el niño es una capa del retrovisor")
+	verificar(
+		nino != null and nino.get_parent() == escena.cabina.espejo,
+		"el niño es una capa del retrovisor"
+	)
 	var antes: PackedVector2Array = nino.polygon.duplicate()
 	var parpado := 0.0
 	for i in 60 * 7:
@@ -113,7 +130,9 @@ func verificar_juego() -> void:
 	segundos(3.0)
 	var v1: float = r.coche.v
 	verificar(v1 > 3.0, "W mueve el carro (%.1f m/s)" % v1)
-	verificar(escena.cabina.cabina.get_shader_parameter("aguja") > deg_to_rad(-45.0), "la aguja responde")
+	verificar(
+		escena.cabina.cabina.get_shader_parameter("aguja") > deg_to_rad(-45.0), "la aguja responde"
+	)
 	mantener("acelerar", false)
 	segundos(1.0)
 	verificar(r.coche.v < v1 and r.coche.v > 0.5, "al soltar W rueda y decelera")
@@ -147,14 +166,18 @@ func verificar_juego() -> void:
 	segundos(1.0)
 	verificar(escena.vista.length() > 0.05, "el ratón mueve la cabeza")
 	var faro: Vector2 = escena.calle.asfalto.get_shader_parameter("faro_dir")
-	verificar(faro.distance_to(r.coche.adelante()) < 0.02, "los faros siguen al carro, no a la cabeza")
+	verificar(
+		faro.distance_to(r.coche.adelante()) < 0.02, "los faros siguen al carro, no a la cabeza"
+	)
 	mantener("acelerar", false)
 	# Pausa: la simulación se congela.
 	tecla(KEY_ESCAPE)
 	var reloj: float = r.reloj
 	var pos: Vector2 = r.coche.posicion()
 	segundos(1.0)
-	verificar(escena.pausa and r.reloj == reloj and r.coche.posicion() == pos, "Esc congela el viaje")
+	verificar(
+		escena.pausa and r.reloj == reloj and r.coche.posicion() == pos, "Esc congela el viaje"
+	)
 	tecla(KEY_ESCAPE)
 	verificar(not escena.pausa, "Esc reanuda")
 
@@ -173,7 +196,15 @@ func probar_ritmo() -> void:
 		nueva_escena()
 		tecla(KEY_T)
 		soltar_todo()
-		var guion := [[0.0, "acelerar", true], [4.0, "izquierda", true], [4.5, "izquierda", false], [6.0, "derecha", true], [6.4, "derecha", false], [8.0, "acelerar", false], [8.0, "frenar", true]]
+		var guion := [
+			[0.0, "acelerar", true],
+			[4.0, "izquierda", true],
+			[4.5, "izquierda", false],
+			[6.0, "derecha", true],
+			[6.4, "derecha", false],
+			[8.0, "acelerar", false],
+			[8.0, "frenar", true]
+		]
 		var t := 0.0
 		var dt: float = 1.0 / fps
 		var k := 0
@@ -186,7 +217,10 @@ func probar_ritmo() -> void:
 		soltar_todo()
 		var c = escena.juego.coche
 		finales.append([c.posicion(), c.rumbo, c.v])
-	var igual: bool = finales[0][0].distance_to(finales[1][0]) < 0.25 and finales[2][0].distance_to(finales[1][0]) < 0.25
+	var igual: bool = (
+		finales[0][0].distance_to(finales[1][0]) < 0.25
+		and finales[2][0].distance_to(finales[1][0]) < 0.25
+	)
 	verificar(igual, "la conducción es la misma a 30/60/120 FPS (%s)" % str(finales))
 
 
@@ -219,12 +253,21 @@ func probar_partida() -> void:
 	verificar(r.momentos.historial.size() == 15, "15 momentos vividos")
 	verificar(r.errores == 0, "sin repeticiones al conducir con cuidado")
 	segundos(1.5)
-	verificar(escena.locutor.stream != null and escena.locutor.stream.resource_path == "res://voz/fin.ogg" and r.narracion == r.RADIO[5], "voz y subtítulo al llegar a casa")
+	verificar(
+		(
+			escena.locutor.stream != null
+			and escena.locutor.stream.resource_path == "res://voz/fin.ogg"
+			and r.narracion == r.RADIO[5]
+		),
+		"voz y subtítulo al llegar a casa"
+	)
 	escena.locutor.stop()
 	escena.sonido.detener()
 	tecla(KEY_ENTER)
 	r = escena.juego
-	verificar(r.estado == 1 and r.vuelta == 0 and r.errores == 0 and r.corta, "Enter repite el viaje")
+	verificar(
+		r.estado == 1 and r.vuelta == 0 and r.errores == 0 and r.corta, "Enter repite el viaje"
+	)
 	# Solo W: choca, repite desde un punto seguro y nunca queda bloqueado.
 	mantener("acelerar", true)
 	var recuperado := false

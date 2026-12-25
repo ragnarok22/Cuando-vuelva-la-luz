@@ -9,8 +9,10 @@ const Coche := preload("res://scripts/trafico.gd")
 const Choques := preload("res://scripts/choques.gd")
 const Momentos := preload("res://scripts/momentos.gd")
 
-enum Estado {PORTADA, RUTA, RECUPERA, CRUCE, FIN}
-const TITULOS := ["La misma curva", "El último botero", "La matiné", "El apagón", "De vuelta a casa"]
+enum Estado { PORTADA, RUTA, RECUPERA, CRUCE, FIN }
+const TITULOS := [
+	"La misma curva", "El último botero", "La matiné", "El apagón", "De vuelta a casa"
+]
 ## Grabadas en voz/. No cambiar sin regrabar.
 const RADIO := [
 	"¿Me copias, mijo? Si ves algo raro, dame un cambio de luces.",
@@ -21,11 +23,31 @@ const RADIO := [
 	"Llegamos, mi niño. Ya puedes apagar el carro."
 ]
 const NINO := [
-	["¿Por dónde te llevo, chama?", "Tú sabes el camino… tú también vivías ahí.", "Oye, ¿no acabamos de pasar por aquí?"],
-	["Mi papá manejaba uno igualito al tuyo.", "Tenía un reloj como ese. Hasta la misma correa.", "Mira la matrícula. Ese carro lleva años en el fondo del mar."],
-	["En esa esquina había un solar. ¿De dónde salió el cine?", "Papá me compraba un helado de mantecado al salir.", "Hoy es domingo. Y esa película se estrenó en el 58."],
-	["Dicen que cuando se va la luz uno ve a los que se fueron.", "Cuando vuelva la corriente, no mires para atrás.", "Yo me acuerdo de ti. Tú eres yo cuando sea grande."],
-	["Hace veinticinco años que nadie me decía «mijo».", "El carro no cayó al mar solo. Papá me sacó por la ventanilla.", "Esta noche sí vamos a llegar los tres."]
+	[
+		"¿Por dónde te llevo, chama?",
+		"Tú sabes el camino… tú también vivías ahí.",
+		"Oye, ¿no acabamos de pasar por aquí?"
+	],
+	[
+		"Mi papá manejaba uno igualito al tuyo.",
+		"Tenía un reloj como ese. Hasta la misma correa.",
+		"Mira la matrícula. Ese carro lleva años en el fondo del mar."
+	],
+	[
+		"En esa esquina había un solar. ¿De dónde salió el cine?",
+		"Papá me compraba un helado de mantecado al salir.",
+		"Hoy es domingo. Y esa película se estrenó en el 58."
+	],
+	[
+		"Dicen que cuando se va la luz uno ve a los que se fueron.",
+		"Cuando vuelva la corriente, no mires para atrás.",
+		"Yo me acuerdo de ti. Tú eres yo cuando sea grande."
+	],
+	[
+		"Hace veinticinco años que nadie me decía «mijo».",
+		"El carro no cayó al mar solo. Papá me sacó por la ventanilla.",
+		"Esta noche sí vamos a llegar los tres."
+	]
 ]
 const PASO := 1.0 / 60.0
 const TRANSICION := 1.7
@@ -204,7 +226,11 @@ func paso(dt: float, mandos: Dictionary) -> void:
 				_comenzar_vuelta(minf(coche.v, 11.0))
 			return
 		Estado.RECUPERA:
-			if tiempo_estado >= RECUPERACION * 0.5 and not _control.is_empty() and _control.get("pendiente", false):
+			if (
+				tiempo_estado >= RECUPERACION * 0.5
+				and not _control.is_empty()
+				and _control.get("pendiente", false)
+			):
 				restaurar_control()
 			if tiempo_estado >= RECUPERACION:
 				estado = Estado.RUTA
@@ -290,7 +316,14 @@ func cuerpos() -> Array:
 		for k in tramos:
 			var s: float = i.s - i.largo * 0.5 + paso * (k + 0.5)
 			var r := Trazado.rumbo(s)
-			lista.append({"centro": Vector2(Trazado.centro(s) + i.x, s), "adelante": Vector2(sin(r), cos(r)), "medio": Vector2(paso * 0.5, i.ancho * 0.5), "id": "isleta"})
+			lista.append(
+				{
+					"centro": Vector2(Trazado.centro(s) + i.x, s),
+					"adelante": Vector2(sin(r), cos(r)),
+					"medio": Vector2(paso * 0.5, i.ancho * 0.5),
+					"id": "isleta"
+				}
+			)
 	return lista
 
 
@@ -312,7 +345,13 @@ func _contacto(c: Dictionary, h: float) -> void:
 		return
 	if nuevo:
 		emitir("golpe" if c.tipo == "golpe" else "roce", c.fuerza, c.lado)
-		impulsos.append({"fuerza": c.fuerza * (0.9 if c.tipo == "golpe" else 0.35), "lado": c.lado, "eje": 1 if clave != "muro" and clave != "bordillo" else 0})
+		impulsos.append(
+			{
+				"fuerza": c.fuerza * (0.9 if c.tipo == "golpe" else 0.35),
+				"lado": c.lado,
+				"eje": 1 if clave != "muro" and clave != "bordillo" else 0
+			}
+		)
 		momentos.contacto(self, c)
 	else:
 		# Raspón continuo: el sonido sigue mientras dura el contacto.
@@ -374,7 +413,11 @@ func _trafico(dt: float) -> void:
 		for o in todos:
 			if o == c or not o.activo:
 				continue
-			if o.s > c.s and o.s - c.s < mejor and absf(o.x - c.x) < (o.ancho + c.ancho) * 0.5 + 0.25:
+			if (
+				o.s > c.s
+				and o.s - c.s < mejor
+				and absf(o.x - c.x) < (o.ancho + c.ancho) * 0.5 + 0.25
+			):
 				mejor = o.s - c.s
 				delante = {"s": o.s, "v": o.v}
 		c.paso(dt, delante)
@@ -405,6 +448,7 @@ func salpicar(fuerza: float) -> void:
 
 # Puntos de control.
 
+
 func guardar_control() -> void:
 	var lista := []
 	for o in otros:
@@ -415,11 +459,21 @@ func guardar_control() -> void:
 		"otros": lista,
 		"momentos": momentos.guardar(),
 		"x": clampf(coche.lateral(), Trazado.CARRIL_MAR, Trazado.CARRIL_PORTAL),
-		"mundo": {
-			"apagon": apagon, "corriente": corriente, "epoca": epoca, "chico": chico, "luna": luna,
-			"cine": cine.duplicate(), "esquina_luz": esquina_luz, "casa_luz": casa_luz,
-			"ola": ola.duplicate(), "baches": baches.duplicate(true), "charcos": charcos.duplicate(true),
-			"isletas": isletas.duplicate(true), "lugares": lugares.duplicate(),
+		"mundo":
+		{
+			"apagon": apagon,
+			"corriente": corriente,
+			"epoca": epoca,
+			"chico": chico,
+			"luna": luna,
+			"cine": cine.duplicate(),
+			"esquina_luz": esquina_luz,
+			"casa_luz": casa_luz,
+			"ola": ola.duplicate(),
+			"baches": baches.duplicate(true),
+			"charcos": charcos.duplicate(true),
+			"isletas": isletas.duplicate(true),
+			"lugares": lugares.duplicate(),
 		},
 		"pendiente": false,
 	}
@@ -483,7 +537,10 @@ func _lugar_libre() -> void:
 			# medio = (media longitud, media anchura) del otro cuerpo.
 			var mitad: Vector2 = o.medio + Vector2(1.2, 0.6)
 			var d: Vector2 = o.centro - coche.posicion()
-			if absf(d.dot(o.adelante)) < mitad.x + coche.a.largo * 0.5 and absf(d.cross(o.adelante)) < mitad.y + coche.a.ancho * 0.5:
+			if (
+				absf(d.dot(o.adelante)) < mitad.x + coche.a.largo * 0.5
+				and absf(d.cross(o.adelante)) < mitad.y + coche.a.ancho * 0.5
+			):
 				libre = false
 				break
 		if libre:

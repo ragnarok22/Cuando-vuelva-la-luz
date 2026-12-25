@@ -82,20 +82,49 @@ func _v(x: float, h: float, z: float) -> Vector3:
 	return Trazado.mundo(z, x, h)
 
 
-func _cara(a: Vector3, b: Vector3, c: Vector3, d: Vector3, tipo: float, dato: float = 0., tex := Rect2(0, 0, 1, 1)) -> void:
+func _cara(
+	a: Vector3,
+	b: Vector3,
+	c: Vector3,
+	d: Vector3,
+	tipo: float,
+	dato: float = 0.,
+	tex := Rect2(0, 0, 1, 1)
+) -> void:
 	var n := _p.size()
 	_p.append_array(PackedVector3Array([a, b, c, d]))
-	_u.append_array(PackedVector2Array([tex.position, Vector2(tex.end.x, tex.position.y), tex.end, Vector2(tex.position.x, tex.end.y)]))
+	_u.append_array(
+		PackedVector2Array(
+			[
+				tex.position,
+				Vector2(tex.end.x, tex.position.y),
+				tex.end,
+				Vector2(tex.position.x, tex.end.y)
+			]
+		)
+	)
 	for j in 4:
 		_id.append(Vector2(tipo, dato))
 	_i.append_array(PackedInt32Array([n, n + 1, n + 2, n, n + 2, n + 3]))
 
 
-func _losa(x: float, x2: float, y: float, y2: float, z: float, z2: float, tipo: float, dato: float) -> void:
-	_cara(_v(x, y, z2), _v(x2, y2, z2), _v(x2, y2, z), _v(x, y, z), tipo, dato, Rect2(z * .27, 0, (z2 - z) * .27, .55))
+func _losa(
+	x: float, x2: float, y: float, y2: float, z: float, z2: float, tipo: float, dato: float
+) -> void:
+	_cara(
+		_v(x, y, z2),
+		_v(x2, y2, z2),
+		_v(x2, y2, z),
+		_v(x, y, z),
+		tipo,
+		dato,
+		Rect2(z * .27, 0, (z2 - z) * .27, .55)
+	)
 
 
-func _fachada(x: float, a: float, b: float, pie: float, alto: float, tipo: float, dato: float, tex: Rect2) -> void:
+func _fachada(
+	x: float, a: float, b: float, pie: float, alto: float, tipo: float, dato: float, tex: Rect2
+) -> void:
 	_cara(_v(x, alto, b), _v(x, alto, a), _v(x, pie, a), _v(x, pie, b), tipo, dato, tex)
 
 
@@ -129,7 +158,13 @@ func _poste(centro: Vector3) -> void:
 			var b := Vector3(cos((j + 1) * PI / 4), 0, sin((j + 1) * PI / 4))
 			var pie: Vector3 = centro + Vector3.UP * niveles[f]
 			var alto: Vector3 = centro + Vector3.UP * niveles[f + 1]
-			_cara(alto + a * radios[f + 1], alto + b * radios[f + 1], pie + b * radios[f], pie + a * radios[f], 5. if f in [7, 8] else 4.)
+			_cara(
+				alto + a * radios[f + 1],
+				alto + b * radios[f + 1],
+				pie + b * radios[f],
+				pie + a * radios[f],
+				5. if f in [7, 8] else 4.
+			)
 
 
 func _barrio(idx: int) -> void:
@@ -181,12 +216,29 @@ func _barrio(idx: int) -> void:
 			var ancho := .385
 			var hcol := .17 + h * .226
 			var sep := .006 if col == 0 else .0
-			_fachada(x - .26, z, z + ancho, .17, hcol, 2., 0., Rect2(r.end.x - (col / 3. + .061) * r.size.x - sep, .77, r.size.x * .061, .23))
-			_cara(_v(x - .26, hcol, z), _v(x + .1, hcol, z), _v(x + .1, .17, z), _v(x - .26, .17, z), 3., .13)
+			_fachada(
+				x - .26,
+				z,
+				z + ancho,
+				.17,
+				hcol,
+				2.,
+				0.,
+				Rect2(r.end.x - (col / 3. + .061) * r.size.x - sep, .77, r.size.x * .061, .23)
+			)
+			_cara(
+				_v(x - .26, hcol, z),
+				_v(x + .1, hcol, z),
+				_v(x + .1, .17, z),
+				_v(x - .26, .17, z),
+				3.,
+				.13
+			)
 	_montar(barrio)
 
 
 # Coches: el almendrón con volumen, ruedas y su zaga original; Ladas de escala real.
+
 
 func _caja(st: SurfaceTool, centro: Vector3, medio: Vector3, estrecho := 1.0) -> void:
 	# Caja con la cara superior algo más estrecha para insinuar el techo redondeado.
@@ -194,9 +246,18 @@ func _caja(st: SurfaceTool, centro: Vector3, medio: Vector3, estrecho := 1.0) ->
 	var a := medio
 	var t := Vector3(a.x * estrecho, a.y, a.z)
 	var v := [
-		c + Vector3(-a.x, -a.y, -a.z), c + Vector3(a.x, -a.y, -a.z), c + Vector3(a.x, -a.y, a.z), c + Vector3(-a.x, -a.y, a.z),
-		c + Vector3(-t.x, t.y, -t.z), c + Vector3(t.x, t.y, -t.z), c + Vector3(t.x, t.y, t.z), c + Vector3(-t.x, t.y, t.z)]
-	var caras := [[4, 5, 6, 7], [3, 2, 1, 0], [0, 1, 5, 4], [2, 3, 7, 6], [1, 2, 6, 5], [3, 0, 4, 7]]
+		c + Vector3(-a.x, -a.y, -a.z),
+		c + Vector3(a.x, -a.y, -a.z),
+		c + Vector3(a.x, -a.y, a.z),
+		c + Vector3(-a.x, -a.y, a.z),
+		c + Vector3(-t.x, t.y, -t.z),
+		c + Vector3(t.x, t.y, -t.z),
+		c + Vector3(t.x, t.y, t.z),
+		c + Vector3(-t.x, t.y, t.z)
+	]
+	var caras := [
+		[4, 5, 6, 7], [3, 2, 1, 0], [0, 1, 5, 4], [2, 3, 7, 6], [1, 2, 6, 5], [3, 0, 4, 7]
+	]
 	for q in caras:
 		var n: Vector3 = (v[q[1]] - v[q[0]]).cross(v[q[2]] - v[q[0]]).normalized()
 		for k in [0, 1, 2, 0, 2, 3]:
@@ -204,12 +265,24 @@ func _caja(st: SurfaceTool, centro: Vector3, medio: Vector3, estrecho := 1.0) ->
 			st.add_vertex(v[q[k]])
 
 
-func _carroceria(color: Color, largo: float, ancho: float, alto: float, techo: Vector2) -> MeshInstance3D:
+func _carroceria(
+	color: Color, largo: float, ancho: float, alto: float, techo: Vector2
+) -> MeshInstance3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var media_alt := 0.82 if alto > 1.5 else 0.78
-	_caja(st, Vector3(0, (0.28 + media_alt) * 0.5, 0), Vector3(ancho * 0.5, (media_alt - 0.28) * 0.5, largo * 0.5), 0.97)
-	_caja(st, Vector3(0, (media_alt + alto) * 0.5, techo.x), Vector3(ancho * 0.42, (alto - media_alt) * 0.5, techo.y), 0.86)
+	_caja(
+		st,
+		Vector3(0, (0.28 + media_alt) * 0.5, 0),
+		Vector3(ancho * 0.5, (media_alt - 0.28) * 0.5, largo * 0.5),
+		0.97
+	)
+	_caja(
+		st,
+		Vector3(0, (media_alt + alto) * 0.5, techo.x),
+		Vector3(ancho * 0.42, (alto - media_alt) * 0.5, techo.y),
+		0.86
+	)
 	var cuerpo := MeshInstance3D.new()
 	cuerpo.mesh = st.commit()
 	var mat := ShaderMaterial.new()
@@ -226,7 +299,13 @@ func _auto(modelo: String) -> Dictionary:
 	var chevy := modelo == "chevrolet"
 	var largo := 4.97 if chevy else 4.1
 	var ancho := 1.9 if chevy else 1.62
-	var cuerpo := _carroceria(Color(0.30, 0.05, 0.05) if chevy else Color(0.55, 0.62, 0.66), largo, ancho, 1.50 if chevy else 1.42, Vector2(0.25, 1.05) if chevy else Vector2(0.1, 0.95))
+	var cuerpo := _carroceria(
+		Color(0.30, 0.05, 0.05) if chevy else Color(0.55, 0.62, 0.66),
+		largo,
+		ancho,
+		1.50 if chevy else 1.42,
+		Vector2(0.25, 1.05) if chevy else Vector2(0.1, 0.95)
+	)
 	nodo.add_child(cuerpo)
 	var rueda_mat := ShaderMaterial.new()
 	rueda_mat.shader = preload("res://shaders/carroceria.gdshader")
@@ -241,7 +320,11 @@ func _auto(modelo: String) -> Dictionary:
 		r.mesh = cil
 		r.material_override = rueda_mat
 		r.rotation.z = PI * 0.5
-		r.position = Vector3((ancho * 0.5 - 0.1) * (-1 if i % 2 == 0 else 1), cil.top_radius, (largo * 0.5 - 0.95) * (1 if i < 2 else -1))
+		r.position = Vector3(
+			(ancho * 0.5 - 0.1) * (-1 if i % 2 == 0 else 1),
+			cil.top_radius,
+			(largo * 0.5 - 0.95) * (1 if i < 2 else -1)
+		)
 		nodo.add_child(r)
 	var zaga: MeshInstance3D = null
 	var zaga_mat := ShaderMaterial.new()
@@ -254,9 +337,21 @@ func _auto(modelo: String) -> Dictionary:
 	pilotos.shader = niebla.shader
 	pilotos.set_shader_parameter("tono", Vector3(1., .068, .025))
 	for lado in [-1, 1]:
-		_plano(nodo, Vector3(lado * (0.76 if chevy else 0.62), 0.70 if chevy else 0.72, largo * 0.5 + 0.12), Vector2(2.1, 2.1), pilotos)
+		_plano(
+			nodo,
+			Vector3(lado * (0.76 if chevy else 0.62), 0.70 if chevy else 0.72, largo * 0.5 + 0.12),
+			Vector2(2.1, 2.1),
+			pilotos
+		)
 	nodo.visible = false
-	return {"nodo": nodo, "cuerpo": cuerpo, "zaga": zaga_mat, "pilotos": pilotos, "modelo": modelo, "largo": largo}
+	return {
+		"nodo": nodo,
+		"cuerpo": cuerpo,
+		"zaga": zaga_mat,
+		"pilotos": pilotos,
+		"modelo": modelo,
+		"largo": largo
+	}
 
 
 func _autos() -> void:
@@ -268,7 +363,9 @@ func _autos() -> void:
 func _frente(nodo: Node3D, mat: ShaderMaterial, region: Rect2, ancho: float, alto: float) -> void:
 	mat.shader = preload("res://shaders/fachada.gdshader")
 	mat.set_shader_parameter("tiendas", preload("res://arte/tiendas.png"))
-	mat.set_shader_parameter("region", Vector4(region.position.x, region.position.y, region.size.x, region.size.y))
+	mat.set_shader_parameter(
+		"region", Vector4(region.position.x, region.position.y, region.size.x, region.size.y)
+	)
 	var plano := _plano(nodo, Vector3(0, alto * 0.5 + 0.17, 0), Vector2(ancho, alto), mat)
 	plano.rotation.y = -PI * 0.5
 	nodo.visible = false
@@ -288,7 +385,9 @@ func _fachadas() -> void:
 	_plano(esquina, Vector3(0.6, 3.9, 0), Vector2(5.5, 5.5), esquina_luz)
 
 
-func _pieza(padre: Node3D, malla: Mesh, color: Color, pos: Vector3, giro := Vector3.ZERO) -> MeshInstance3D:
+func _pieza(
+	padre: Node3D, malla: Mesh, color: Color, pos: Vector3, giro := Vector3.ZERO
+) -> MeshInstance3D:
 	var obj := MeshInstance3D.new()
 	obj.mesh = malla
 	var mat := ShaderMaterial.new()
@@ -327,8 +426,15 @@ func _utileria() -> void:
 	for dz in [-1.6, 1.6]:
 		_pieza(parada, _caja_malla(Vector3(0.08, 2.3, 0.08)), gris, Vector3(0.0, 1.15 + 0.17, dz))
 	_pieza(parada, _caja_malla(Vector3(1.5, 0.08, 3.8)), gris, Vector3(0.45, 2.35 + 0.17, 0))
-	_pieza(parada, _caja_malla(Vector3(0.4, 0.06, 2.6)), Color(0.4, 0.3, 0.2), Vector3(0.6, 0.62, 0))
-	_pieza(parada, _caja_malla(Vector3(0.05, 0.5, 0.5)), Color(0.75, 0.72, 0.6), Vector3(-0.02, 2.0, 1.95))
+	_pieza(
+		parada, _caja_malla(Vector3(0.4, 0.06, 2.6)), Color(0.4, 0.3, 0.2), Vector3(0.6, 0.62, 0)
+	)
+	_pieza(
+		parada,
+		_caja_malla(Vector3(0.05, 0.5, 0.5)),
+		Color(0.75, 0.72, 0.6),
+		Vector3(-0.02, 2.0, 1.95)
+	)
 	# Bicicleta apoyada en una columna del portal.
 	add_child(bici)
 	var aro := TorusMesh.new()
@@ -337,10 +443,26 @@ func _utileria() -> void:
 	aro.rings = 18
 	aro.ring_segments = 6
 	for dz in [-0.52, 0.52]:
-		_pieza(bici, aro, Color(0.08, 0.08, 0.09), Vector3(0, 0.34 + 0.17, dz), Vector3(0, 0, PI * 0.5))
-	_pieza(bici, _caja_malla(Vector3(0.04, 0.04, 1.0)), Color(0.45, 0.06, 0.05), Vector3(0, 0.72, 0), Vector3(0.25, 0, 0))
-	_pieza(bici, _caja_malla(Vector3(0.04, 0.55, 0.04)), Color(0.45, 0.06, 0.05), Vector3(0, 0.62, -0.18), Vector3(0.3, 0, 0))
-	_pieza(bici, _caja_malla(Vector3(0.5, 0.03, 0.03)), Color(0.6, 0.6, 0.6), Vector3(0, 0.98, 0.42))
+		_pieza(
+			bici, aro, Color(0.08, 0.08, 0.09), Vector3(0, 0.34 + 0.17, dz), Vector3(0, 0, PI * 0.5)
+		)
+	_pieza(
+		bici,
+		_caja_malla(Vector3(0.04, 0.04, 1.0)),
+		Color(0.45, 0.06, 0.05),
+		Vector3(0, 0.72, 0),
+		Vector3(0.25, 0, 0)
+	)
+	_pieza(
+		bici,
+		_caja_malla(Vector3(0.04, 0.55, 0.04)),
+		Color(0.45, 0.06, 0.05),
+		Vector3(0, 0.62, -0.18),
+		Vector3(0.3, 0, 0)
+	)
+	_pieza(
+		bici, _caja_malla(Vector3(0.5, 0.03, 0.03)), Color(0.6, 0.6, 0.6), Vector3(0, 0.98, 0.42)
+	)
 	bici.rotation.z = 0.12
 
 
@@ -442,7 +564,11 @@ func _coches(v, p: Dictionary) -> void:
 			rojo_pos = Vector2(Trazado.centro(s) + x, s)
 			rojo_luz = luz
 		for hijo in auto.nodo.get_children():
-			if hijo is MeshInstance3D and hijo.material_override is ShaderMaterial and hijo.material_override.shader.resource_path.ends_with("carroceria.gdshader"):
+			if (
+				hijo is MeshInstance3D
+				and hijo.material_override is ShaderMaterial
+				and hijo.material_override.shader.resource_path.ends_with("carroceria.gdshader")
+			):
 				_iluminar(hijo.material_override, v)
 	asfalto.set_shader_parameter("carro", 1.0 if rojo_pos.y > -900.0 else 0.0)
 	asfalto.set_shader_parameter("coche", rojo_pos)
@@ -480,8 +606,12 @@ func _lugares(v, t: float) -> void:
 	cine.visible = v.cine.s > 0.0 and absf(v.cine.s - v.coche.s) < 300.0
 	if cine.visible:
 		_colocar(cine, v.cine.s, 10.0)
-		var parpadeo: float = v.cine.parpadeo * (0.5 + 0.5 * signf(sin(t * 7.3) + sin(t * 2.1) * 0.8))
-		cine_mat.set_shader_parameter("luz", clampf(v.cine.luz * (1.0 - v.cine.parpadeo * 0.5) + parpadeo * 0.6, 0.0, 1.0))
+		var parpadeo: float = (
+			v.cine.parpadeo * (0.5 + 0.5 * signf(sin(t * 7.3) + sin(t * 2.1) * 0.8))
+		)
+		cine_mat.set_shader_parameter(
+			"luz", clampf(v.cine.luz * (1.0 - v.cine.parpadeo * 0.5) + parpadeo * 0.6, 0.0, 1.0)
+		)
 		cine_mat.set_shader_parameter("epoca", v.epoca)
 	_iluminar_fachada(cine_mat, v)
 	var e: float = v.lugares.get("esquina", -1.0)

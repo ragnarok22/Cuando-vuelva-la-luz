@@ -7,7 +7,7 @@ extends RefCounted
 const Trazado := preload("res://scripts/trazado.gd")
 const Coche := preload("res://scripts/trafico.gd")
 
-enum Fase {ESPERA, AVISO, OPORTUNIDAD, RESOLUCION, HECHO}
+enum Fase { ESPERA, AVISO, OPORTUNIDAD, RESOLUCION, HECHO }
 ## Velocidad que se considera parado: 2 km/h.
 const PARADO := 2.0 / 3.6
 const ISLETA_X := 4.3
@@ -71,11 +71,16 @@ func preparar(v) -> void:
 	ambiente = {"frases": [], "ola": false}
 	_quieto = 0.0
 	match v.vuelta:
-		0: _vuelta_curva(v)
-		1: _vuelta_botero(v)
-		2: _vuelta_matine(v)
-		3: _vuelta_apagon(v)
-		4: _vuelta_casa(v)
+		0:
+			_vuelta_curva(v)
+		1:
+			_vuelta_botero(v)
+		2:
+			_vuelta_matine(v)
+		3:
+			_vuelta_apagon(v)
+		4:
+			_vuelta_casa(v)
 	for m in lista:
 		m["fase"] = Fase.ESPERA
 		m["t"] = 0.0
@@ -85,7 +90,9 @@ func preparar(v) -> void:
 	if not v.corta:
 		var huecos: Array = [[0.33, 0], [0.6, 2], [0.95, 1]]
 		for h in huecos:
-			ambiente.frases.append({"s": h[0] * v.longitud(), "texto": v.NINO[v.vuelta][h[1]], "dicha": false})
+			ambiente.frases.append(
+				{"s": h[0] * v.longitud(), "texto": v.NINO[v.vuelta][h[1]], "dicha": false}
+			)
 
 
 # Vuelta 1 · La misma curva.
@@ -94,12 +101,37 @@ func _vuelta_curva(v) -> void:
 	var sb: float = _pos(v, 96.0, 58.0) + v.azar.randf_range(-5.0, 5.0)
 	var libre: String = "portal" if v.azar.randf() < 0.5 else "mar"
 	lista.append({"id": "bache", "s": sb, "lado": lado})
-	lista.append({"id": "frenada", "zona": Vector2(_pos(v, 150.0, 82.0), _pos(v, 260.0, 135.0)), "libre": libre})
-	lista.append({"id": "cine", "s": _pos(v, 450.0, 150.0), "cine": _pos(v, 640.0, 204.0), "pista": _pos(v, 120.0, 46.0), "ritmo": _dato(v, 1.5, 0.9)})
+	lista.append(
+		{
+			"id": "frenada",
+			"zona": Vector2(_pos(v, 150.0, 82.0), _pos(v, 260.0, 135.0)),
+			"libre": libre
+		}
+	)
+	lista.append(
+		{
+			"id": "cine",
+			"s": _pos(v, 450.0, 150.0),
+			"cine": _pos(v, 640.0, 204.0),
+			"pista": _pos(v, 120.0, 46.0),
+			"ritmo": _dato(v, 1.5, 0.9)
+		}
+	)
 	# Bache en la huella de una rueda y charco al lado, iluminados por los faros.
 	var xb := Trazado.CARRIL_CENTRO + lado * 0.72
-	v.baches.append({"s": sb, "x": xb, "rx": 0.42, "rs": 0.62, "pisado": [false, false, false, false], "golpes": 0})
-	v.charcos.append({"s": sb + 2.0, "x": Trazado.CARRIL_CENTRO - lado * 0.55, "rx": 0.95, "rs": 3.4})
+	v.baches.append(
+		{
+			"s": sb,
+			"x": xb,
+			"rx": 0.42,
+			"rs": 0.62,
+			"pisado": [false, false, false, false],
+			"golpes": 0
+		}
+	)
+	v.charcos.append(
+		{"s": sb + 2.0, "x": Trazado.CARRIL_CENTRO - lado * 0.55, "rx": 0.95, "rs": 3.4}
+	)
 	# El almendrón rojo espera delante con las luces puestas.
 	v.rojo.colocar(_pos(v, 44.0, 34.0), Trazado.CARRIL_CENTRO, 0.0, 0.0)
 	ambiente["rojo_sale"] = false
@@ -110,7 +142,10 @@ func _vuelta_curva(v) -> void:
 	lada.largo = 4.1
 	lada.ancho = 1.62
 	var zona: Vector2 = lista[1].zona
-	lada.estacionar(zona.x + (zona.y - zona.x) * 0.45, Trazado.CARRIL_MAR if libre == "portal" else Trazado.CARRIL_PORTAL)
+	lada.estacionar(
+		zona.x + (zona.y - zona.x) * 0.45,
+		Trazado.CARRIL_MAR if libre == "portal" else Trazado.CARRIL_PORTAL
+	)
 	v.otros.append(lada)
 	ambiente["ola_s"] = _pos(v, 345.0, 150.0)
 
@@ -134,7 +169,13 @@ func _vuelta_botero(v) -> void:
 # Vuelta 3 · La matiné.
 func _vuelta_matine(v) -> void:
 	var cine := _pos(v, 640.0, 186.0)
-	lista.append({"id": "fachada", "cine": cine, "zona": Vector2(cine - _pos(v, 170.0, 100.0), cine - _pos(v, 80.0, 58.0))})
+	lista.append(
+		{
+			"id": "fachada",
+			"cine": cine,
+			"zona": Vector2(cine - _pos(v, 170.0, 100.0), cine - _pos(v, 80.0, 58.0))
+		}
+	)
 	lista.append({"id": "detenido", "s": cine - _pos(v, 52.0, 40.0)})
 	lista.append({"id": "marquesina", "cine": cine})
 	v.cine = {"s": cine, "luz": 0.15, "parpadeo": 0.0, "abierto": false}
@@ -170,12 +211,15 @@ func _vuelta_casa(v) -> void:
 
 # Ciclo.
 
+
 func paso(v, dt: float) -> void:
 	_frases(v)
 	_ayuda_quieto(v, dt)
 	match v.vuelta:
-		0: _ambiente_curva(v, dt)
-		1: _ambiente_botero(v, dt)
+		0:
+			_ambiente_curva(v, dt)
+		1:
+			_ambiente_botero(v, dt)
 	v.cine.parpadeo = maxf(0.0, v.cine.parpadeo - dt * 0.15) if v.cine.parpadeo < 0.99 else 1.0
 	var m := actual()
 	if m.is_empty():
@@ -217,7 +261,11 @@ func _ayuda_quieto(v, dt: float) -> void:
 
 func _espera_parado(v) -> bool:
 	var m := actual()
-	return not m.is_empty() and m.id in ["marquesina", "espejo", "casa", "responder"] and m.fase >= Fase.OPORTUNIDAD
+	return (
+		not m.is_empty()
+		and m.id in ["marquesina", "espejo", "casa", "responder"]
+		and m.fase >= Fase.OPORTUNIDAD
+	)
 
 
 func _ambiente_curva(v, dt: float) -> void:
@@ -245,6 +293,7 @@ func _ambiente_botero(v, dt: float) -> void:
 
 
 # Vuelta 1.
+
 
 func _bache(v, m: Dictionary, _dt: float) -> void:
 	var s: float = v.coche.s
@@ -314,7 +363,12 @@ func _cine(v, m: Dictionary, _dt: float) -> void:
 				_fase(v, m, Fase.OPORTUNIDAD)
 		Fase.OPORTUNIDAD:
 			var x: float = v.coche.lateral()
-			if s > cine - 24.0 and s < cine + 3.0 and x > Trazado.DIVISORIAS[2] - 0.3 and v.coche.v < 22.0 / 3.6:
+			if (
+				s > cine - 24.0
+				and s < cine + 3.0
+				and x > Trazado.DIVISORIAS[2] - 0.3
+				and v.coche.v < 22.0 / 3.6
+			):
 				v.linea("NIÑO", FRASES.cine_bien, 4.2)
 				v.emitir("recuerdo")
 				v.apagon = Vector2(INF, INF)
@@ -328,6 +382,7 @@ func _cine(v, m: Dictionary, _dt: float) -> void:
 
 
 # Vuelta 2.
+
 
 func _reconocer(v, m: Dictionary, _dt: float) -> void:
 	match m.fase:
@@ -440,6 +495,7 @@ func _responder(v, m: Dictionary, dt: float) -> void:
 
 # Vuelta 3.
 
+
 func _fachada(v, m: Dictionary, _dt: float) -> void:
 	var s: float = v.coche.s
 	match m.fase:
@@ -505,7 +561,12 @@ func _marquesina(v, m: Dictionary, dt: float) -> void:
 			elif s > cine + 14.0:
 				v.recuperar("Pasaste la marquesina. Otra vez la misma curva.")
 				ambiente["ayuda_marquesina"] = true
-			elif s > cine - 40.0 and m.t > 2.0 and ambiente.get("ayuda_marquesina", false) and v.ayuda_t <= 0.0:
+			elif (
+				s > cine - 40.0
+				and m.t > 2.0
+				and ambiente.get("ayuda_marquesina", false)
+				and v.ayuda_t <= 0.0
+			):
 				v.avisar(FRASES.marquesina_ayuda, 3.0)
 		Fase.RESOLUCION:
 			# Se escucha el recuerdo; el viaje sigue cuando termina.
@@ -514,6 +575,7 @@ func _marquesina(v, m: Dictionary, dt: float) -> void:
 
 
 # Vuelta 4.
+
 
 func _oleaje(v, m: Dictionary, dt: float) -> void:
 	var s: float = v.coche.s
@@ -560,7 +622,9 @@ func _despejada(v, m: Dictionary, dt: float) -> void:
 			for i in n:
 				var sc: float = desde + 6.0 + i * 9.0
 				v.charcos.append({"s": sc, "x": -1.0 + sin(i * 1.7) * 0.6, "rx": 3.4, "rs": 5.2})
-				v.charcos.append({"s": sc + 4.0, "x": 2.0 + cos(i * 2.3) * 0.5, "rx": 1.5, "rs": 3.6})
+				v.charcos.append(
+					{"s": sc + 4.0, "x": 2.0 + cos(i * 2.3) * 0.5, "rx": 1.5, "rs": 3.6}
+				)
 			m.limpio = false
 			m.mojado = 0.0
 			m.desde_t = 0.0
@@ -618,6 +682,7 @@ func _espejo(v, m: Dictionary, dt: float) -> void:
 
 # Vuelta 5.
 
+
 func _esquina(v, m: Dictionary, _dt: float) -> void:
 	var s: float = v.coche.s
 	match m.fase:
@@ -647,7 +712,9 @@ func _desvio(v, m: Dictionary, _dt: float) -> void:
 			if s > inicio - 110.0:
 				_fase(v, m, Fase.AVISO)
 				# Una isleta de obra abre dos pasos distintos que se juntan después.
-				v.isletas.append({"s": inicio + m.largo * 0.5, "x": ISLETA_X, "largo": m.largo, "ancho": 0.6})
+				v.isletas.append(
+					{"s": inicio + m.largo * 0.5, "x": ISLETA_X, "largo": m.largo, "ancho": 0.6}
+				)
 				v.rojo.colocar(s + 55.0, Trazado.CARRIL_CENTRO, maxf(v.coche.v, 8.0), 10.0)
 				m.toques = 0
 		Fase.AVISO:
@@ -716,6 +783,7 @@ func _casa(v, m: Dictionary, dt: float) -> void:
 
 
 # Reacciones a los controles y a los contactos.
+
 
 func luces(v) -> void:
 	var m := actual()

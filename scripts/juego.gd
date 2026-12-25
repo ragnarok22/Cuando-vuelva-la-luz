@@ -166,7 +166,9 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		ui.puntero = event.position
 		if not pausa and juego.estado == Viaje.Estado.RUTA:
-			raton = (event.position / Vector2(800, 450) - Vector2.ONE).clamp(Vector2(-1, -1), Vector2(1, 1))
+			raton = (event.position / Vector2(800, 450) - Vector2.ONE).clamp(
+				Vector2(-1, -1), Vector2(1, 1)
+			)
 		return
 	var en_ruta: bool = juego.estado == Viaje.Estado.RUTA and not pausa
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
@@ -181,7 +183,19 @@ func _input(event: InputEvent) -> void:
 		return
 	if event.is_echo() or not event.is_pressed():
 		return
-	for accion in ["silencio", "pantalla", "movimiento", "pausa", "menu", "corta", "confirmar", "indicadores", "luces", "claxon", "limpiar"]:
+	for accion in [
+		"silencio",
+		"pantalla",
+		"movimiento",
+		"pausa",
+		"menu",
+		"corta",
+		"confirmar",
+		"indicadores",
+		"luces",
+		"claxon",
+		"limpiar"
+	]:
 		if event.is_action_pressed(accion):
 			_orden(accion)
 			return
@@ -194,7 +208,11 @@ func _orden(accion: String) -> void:
 			return
 		"pantalla":
 			var vent := get_window()
-			vent.mode = Window.MODE_WINDOWED if vent.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
+			vent.mode = (
+				Window.MODE_WINDOWED
+				if vent.mode == Window.MODE_FULLSCREEN
+				else Window.MODE_FULLSCREEN
+			)
 			return
 		"movimiento":
 			reducido = not reducido
@@ -262,7 +280,9 @@ func _physics_process(dt: float) -> void:
 			if nombre == "motor":
 				temblor = 1.0
 	juego.salidas.clear()
-	sonido.conducir(juego.coche, juego.estado == Viaje.Estado.RUTA or juego.estado == Viaje.Estado.CRUCE, dt)
+	sonido.conducir(
+		juego.coche, juego.estado == Viaje.Estado.RUTA or juego.estado == Viaje.Estado.CRUCE, dt
+	)
 	_actual = _foto()
 
 
@@ -292,12 +312,31 @@ func _foto() -> Dictionary:
 	var c = juego.coche
 	var r = juego.rojo
 	return {
-		"X": c.X, "s": c.s, "rumbo": c.rumbo, "volante": c.volante, "v": c.v,
-		"rojo_s": r.s, "rojo_x": r.x, "rojo_rumbo": r.rumbo(),
-		"cabeceo": cabeceo, "balanceo": balanceo, "salto": salto, "cabeza": cabeza,
-		"nino_cuerpo": nino.cuerpo, "nino_cabeza": nino.cabeza, "nino_inclina": nino.inclina,
-		"nino_cerca": nino.cerca, "nino_giro": nino.giro, "nino_mirada": nino.mirada,
-		"nino_parpado": nino.parpado, "nino_respira": nino.respira, "nino_boca": nino.boca,
+		"X": c.X,
+		"s": c.s,
+		"rumbo": c.rumbo,
+		"volante": c.volante,
+		"v": c.v,
+		"rojo_s": r.s,
+		"rojo_x": r.x,
+		"rojo_rumbo": r.rumbo(),
+		"cabeceo": cabeceo,
+		"balanceo": balanceo,
+		"salto": salto,
+		"cabeza": cabeza,
+		"nino_cuerpo": nino.cuerpo,
+		"nino_cabeza": nino.cabeza,
+		"nino_inclina": nino.inclina,
+		"nino_cerca": nino.cerca,
+		"nino_giro": nino.giro,
+		"nino_mirada": nino.mirada,
+		"nino_parpado": nino.parpado,
+		"nino_respira": nino.respira,
+		"nino_boca": nino.boca,
+		"nino_asiente": nino.asiente,
+		"nino_cejas": nino.cejas,
+		"nino_redondea": nino.redondea,
+		"nino_miedo": nino.miedo,
 	}
 
 
@@ -320,7 +359,9 @@ func _process(delta: float) -> void:
 			if espera < 0.0:
 				_habla(emision)
 		_representar(dt, Engine.get_physics_interpolation_fraction())
-	sonido.actualizar(juego.salpicadura, 1.0 - juego.corriente, ruta and not pausa, dt, locutor.playing)
+	sonido.actualizar(
+		juego.salpicadura, 1.0 - juego.corriente, ruta and not pausa, dt, locutor.playing
+	)
 	ui.oculto = oculto
 	ui.queue_redraw()
 
@@ -351,11 +392,18 @@ func _representar(dt: float, f: float) -> void:
 	match juego.estado:
 		Viaje.Estado.CRUCE:
 			var dura: float = Viaje.TRANSICION * (0.7 if juego.corta else 1.0)
-			noche = smoothstep(0.0, 0.5, juego.tiempo_estado) * (1.0 - smoothstep(dura - 0.4, dura, juego.tiempo_estado))
+			noche = (
+				smoothstep(0.0, 0.5, juego.tiempo_estado)
+				* (1.0 - smoothstep(dura - 0.4, dura, juego.tiempo_estado))
+			)
 		Viaje.Estado.RECUPERA:
 			noche = sin(PI * clampf(juego.tiempo_estado / Viaje.RECUPERACION, 0.0, 1.0)) * 0.96
 		Viaje.Estado.RUTA:
-			noche = clampf(1.0 - juego.tiempo_estado * 1.6, 0.0, 1.0) if juego.vuelta > 0 or juego.errores > 0 else 0.0
+			noche = (
+				clampf(1.0 - juego.tiempo_estado * 1.6, 0.0, 1.0)
+				if juego.vuelta > 0 or juego.errores > 0
+				else 0.0
+			)
 	ui.noche = noche
 
 

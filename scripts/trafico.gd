@@ -86,7 +86,14 @@ func velocidad() -> Vector2:
 
 
 func cuerpo() -> Dictionary:
-	return {"centro": centro(), "adelante": adelante(), "medio": Vector2(largo * 0.5, ancho * 0.5), "velocidad": velocidad(), "movil": v > 0.1 or crucero > 0.0, "id": id}
+	return {
+		"centro": centro(),
+		"adelante": adelante(),
+		"medio": Vector2(largo * 0.5, ancho * 0.5),
+		"velocidad": velocidad(),
+		"movil": v > 0.1 or crucero > 0.0,
+		"id": id
+	}
 
 
 ## Encendido de los pilotos traseros (0..1) en este instante.
@@ -136,8 +143,24 @@ func paso(dt: float, delante: Dictionary) -> void:
 
 
 func guardar() -> Dictionary:
-	return {"s": s, "x": x, "v": v, "activo": activo, "crucero": crucero, "x_objetivo": x_objetivo, "pilotos": pilotos, "acel": acel, "decel": decel, "prudencia": prudencia,
-		"id": id, "modelo": modelo, "largo": largo, "ancho": ancho, "senal": senal, "senal_ritmo": senal_ritmo}
+	return {
+		"s": s,
+		"x": x,
+		"v": v,
+		"activo": activo,
+		"crucero": crucero,
+		"x_objetivo": x_objetivo,
+		"pilotos": pilotos,
+		"acel": acel,
+		"decel": decel,
+		"prudencia": prudencia,
+		"id": id,
+		"modelo": modelo,
+		"largo": largo,
+		"ancho": ancho,
+		"senal": senal,
+		"senal_ritmo": senal_ritmo
+	}
 
 
 func restaurar(d: Dictionary) -> void:

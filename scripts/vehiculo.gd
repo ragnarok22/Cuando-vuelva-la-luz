@@ -172,8 +172,12 @@ func _longitudinal(dt: float) -> void:
 		empuje = minf(empuje, mu * G * 0.6)
 	var resistencia := 0.0
 	if v > 0.0:
-		var retencion: float = a.retencion * (1.0 - pedal) * (1.25 - 0.25 * marcha) * minf(1.0, v / 3.0)
-		resistencia = a.rodadura + a.aire * v * v + retencion + (agua_izq + agua_der) * 0.5 * a.arrastre_agua
+		var retencion: float = (
+			a.retencion * (1.0 - pedal) * (1.25 - 0.25 * marcha) * minf(1.0, v / 3.0)
+		)
+		resistencia = (
+			a.rodadura + a.aire * v * v + retencion + (agua_izq + agua_der) * 0.5 * a.arrastre_agua
+		)
 	var frenada := freno * minf(a.freno_maximo, mu * G * 0.95)
 	carga = clampf(empuje / maxf(0.01, a.empuje[0]), 0.0, 1.0)
 	v += (empuje - resistencia - frenada) * dt
@@ -184,8 +188,17 @@ func _longitudinal(dt: float) -> void:
 	# Revoluciones para el sonido y la aguja de la cabina.
 	var giro_motor: float = a.ralenti + v * a.relacion[marcha - 1]
 	if cambio > 0.0:
-		giro_motor = lerpf(a.ralenti + v * a.relacion[marcha - 1], a.ralenti + v * a.relacion[marcha - 2], cambio / a.tiempo_cambio) * (1.0 - 0.15 * sin(PI * cambio / a.tiempo_cambio))
-	rpm = lerpf(rpm, maxf(a.ralenti + pedal * 260.0 * float(v < 1.0), giro_motor), 1.0 - exp(-dt * 9.0))
+		giro_motor = (
+			lerpf(
+				a.ralenti + v * a.relacion[marcha - 1],
+				a.ralenti + v * a.relacion[marcha - 2],
+				cambio / a.tiempo_cambio
+			)
+			* (1.0 - 0.15 * sin(PI * cambio / a.tiempo_cambio))
+		)
+	rpm = lerpf(
+		rpm, maxf(a.ralenti + pedal * 260.0 * float(v < 1.0), giro_motor), 1.0 - exp(-dt * 9.0)
+	)
 
 
 func _lateral(dt: float) -> void:

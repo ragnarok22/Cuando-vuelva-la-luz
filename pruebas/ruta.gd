@@ -21,7 +21,15 @@ func comprobar(ok: bool, detalle: String) -> void:
 
 
 func mandos(acelerar := 0.0, frenar := 0.0, girar := 0.0) -> Dictionary:
-	return {"acelerar": acelerar, "frenar": frenar, "girar": girar, "luces": false, "claxon": false, "limpiar": false, "espejo": false}
+	return {
+		"acelerar": acelerar,
+		"frenar": frenar,
+		"girar": girar,
+		"luces": false,
+		"claxon": false,
+		"limpiar": false,
+		"espejo": false
+	}
 
 
 func nuevo(corta := true) -> Viaje:
@@ -46,8 +54,13 @@ func carro() -> Vehiculo:
 
 func probar_vehiculo() -> void:
 	var c := carro()
-	comprobar(c.a.resource_path == "res://datos/conduccion.tres", "los parámetros salen del recurso")
-	comprobar(nuevo().coche.a.resource_path == "res://datos/conduccion.tres", "el viaje usa el mismo recurso")
+	comprobar(
+		c.a.resource_path == "res://datos/conduccion.tres", "los parámetros salen del recurso"
+	)
+	comprobar(
+		nuevo().coche.a.resource_path == "res://datos/conduccion.tres",
+		"el viaje usa el mismo recurso"
+	)
 	var t := 0.0
 	while c.kmh() < 40.0 and t < 20.0:
 		c.paso(DT, 1.0, 0.0, 0.0)
@@ -74,7 +87,9 @@ func probar_vehiculo() -> void:
 	var parado := c.s
 	for i in 180:
 		c.paso(DT, 0.0, 1.0, 0.0)
-	comprobar(c.v == 0.0 and absf(c.s - parado) < 1e-6, "S mantiene el carro parado sin marcha atrás")
+	comprobar(
+		c.v == 0.0 and absf(c.s - parado) < 1e-6, "S mantiene el carro parado sin marcha atrás"
+	)
 	# Girar parado no mueve el carro; las ruedas sí giran.
 	c = carro()
 	var quieto := [c.s, c.X, c.rumbo]
@@ -109,7 +124,9 @@ func probar_vehiculo() -> void:
 	var v1 := c.v
 	for i in 60:
 		c.paso(DT, 0.0, 0.0, 0.0)
-	comprobar(c.v < v1 and c.v > v1 * 0.85, "soltar W decelera poco a poco (%.1f km/h tras 1 s)" % c.kmh())
+	comprobar(
+		c.v < v1 and c.v > v1 * 0.85, "soltar W decelera poco a poco (%.1f km/h tras 1 s)" % c.kmh()
+	)
 	for i in 60 * 60:
 		c.paso(DT, 0.0, 0.0, 0.0)
 	comprobar(c.v == 0.0, "rodando sin gas termina parado")
@@ -131,7 +148,10 @@ func probar_frenazo() -> void:
 				oidos.append(s.nombre)
 			v.salidas.clear()
 		nombres[accion] = oidos
-	comprobar(nombres.frena.count("frenazo") == 1, "frenar fuerte suena una vez (%d)" % nombres.frena.count("frenazo"))
+	comprobar(
+		nombres.frena.count("frenazo") == 1,
+		"frenar fuerte suena una vez (%d)" % nombres.frena.count("frenazo")
+	)
 	comprobar(not nombres.rueda.has("frenazo"), "soltar el gas no suena a frenazo")
 
 
@@ -140,7 +160,10 @@ func probar_reposo() -> void:
 	var s0: float = v.coche.s
 	var x0: float = v.coche.X
 	correr(v, 10.0, mandos())
-	comprobar(v.coche.s == s0 and v.coche.X == x0 and v.coche.v == 0.0, "10 s sin tocar nada: el carro no se mueve")
+	comprobar(
+		v.coche.s == s0 and v.coche.X == x0 and v.coche.v == 0.0,
+		"10 s sin tocar nada: el carro no se mueve"
+	)
 	comprobar(v.estado == Viaje.Estado.RUTA and v.errores == 0, "parado no se castiga")
 	comprobar(v.ayuda.contains("W"), "pista discreta para arrancar")
 	var hay_motor := false
@@ -164,7 +187,10 @@ func probar_solo_w() -> void:
 		t += DT
 	comprobar(v.estado != Viaje.Estado.FIN, "solo W no termina el juego")
 	comprobar(choques > 0, "la curva exige corregir: solo W acaba contra el muro o el bordillo")
-	comprobar(v.vuelta == 0 and v.errores > 0, "solo W se queda en la primera vuelta y repite (%d)" % v.errores)
+	comprobar(
+		v.vuelta == 0 and v.errores > 0,
+		"solo W se queda en la primera vuelta y repite (%d)" % v.errores
+	)
 
 
 func probar_continuidad() -> void:
@@ -223,7 +249,14 @@ func pasar_bache(semilla: int, accion: String) -> Dictionary:
 	var fuerza := 0.0
 	for g in golpes:
 		fuerza = maxf(fuerza, g.fuerza)
-	return {"golpes": golpes.size(), "fuerza": fuerza, "impulsos": impulsos, "lado": golpes[0].lado if golpes.size() > 0 else 0.0, "historial": v.momentos.historial, "b": b}
+	return {
+		"golpes": golpes.size(),
+		"fuerza": fuerza,
+		"impulsos": impulsos,
+		"lado": golpes[0].lado if golpes.size() > 0 else 0.0,
+		"historial": v.momentos.historial,
+		"b": b
+	}
 
 
 func probar_bache() -> void:
@@ -231,11 +264,27 @@ func probar_bache() -> void:
 		var frena := pasar_bache(semilla, "frena")
 		var acelera := pasar_bache(semilla, "acelera")
 		var esquiva := pasar_bache(semilla, "esquiva")
-		print("  bache %d: frena %s · acelera %s · esquiva %s" % [semilla, [frena.golpes, snappedf(frena.fuerza, 0.01)], [acelera.golpes, snappedf(acelera.fuerza, 0.01)], [esquiva.golpes, esquiva.impulsos]])
+		print(
+			(
+				"  bache %d: frena %s · acelera %s · esquiva %s"
+				% [
+					semilla,
+					[frena.golpes, snappedf(frena.fuerza, 0.01)],
+					[acelera.golpes, snappedf(acelera.fuerza, 0.01)],
+					[esquiva.golpes, esquiva.impulsos]
+				]
+			)
+		)
 		comprobar(frena.golpes > 0 and acelera.golpes > 0, "pisar el bache suena (%d)" % semilla)
-		comprobar(acelera.fuerza > frena.fuerza * 1.6, "a más velocidad, golpe más fuerte (%.2f vs %.2f)" % [acelera.fuerza, frena.fuerza])
+		comprobar(
+			acelera.fuerza > frena.fuerza * 1.6,
+			"a más velocidad, golpe más fuerte (%.2f vs %.2f)" % [acelera.fuerza, frena.fuerza]
+		)
 		comprobar(acelera.impulsos > frena.impulsos, "la sacudida crece con la velocidad")
-		comprobar(esquiva.golpes == 0 and esquiva.impulsos == 0.0, "esquivar: ni sonido ni sacudida (%d)" % semilla)
+		comprobar(
+			esquiva.golpes == 0 and esquiva.impulsos == 0.0,
+			"esquivar: ni sonido ni sacudida (%d)" % semilla
+		)
 		# El carro va por fuera del bache: lo pisan las ruedas del lado interior.
 		var lado_rueda: float = -signf(acelera.b.x - Trazado.CARRIL_CENTRO)
 		comprobar(signf(acelera.lado) == lado_rueda, "el golpe llega del lado de la rueda que pisa")
@@ -267,7 +316,10 @@ func probar_choques() -> void:
 	for i in 180:
 		v.paso(DT, mandos(0.5, 0.0, 0.4))
 		v.salidas.clear()
-	comprobar(v.coche.v > 2.0 and v.coche.lateral() > Trazado.MURO + 1.2, "sale del roce sin quedar atrapado")
+	comprobar(
+		v.coche.v > 2.0 and v.coche.lateral() > Trazado.MURO + 1.2,
+		"sale del roce sin quedar atrapado"
+	)
 	# Choque frontal fuerte: vuelve a un punto seguro.
 	v = nuevo()
 	v.coche.colocar(14.0, 2.0, 15.0)
@@ -281,7 +333,10 @@ func probar_choques() -> void:
 		v.salidas.clear()
 		if v.estado == Viaje.Estado.RECUPERA:
 			break
-	comprobar(choque and v.estado == Viaje.Estado.RECUPERA and v.errores == 1, "choque grave: recuperación")
+	comprobar(
+		choque and v.estado == Viaje.Estado.RECUPERA and v.errores == 1,
+		"choque grave: recuperación"
+	)
 	correr(v, Viaje.RECUPERACION + 0.1, mandos())
 	comprobar(v.estado == Viaje.Estado.RUTA, "vuelve a la ruta")
 	var x: float = v.coche.lateral()
@@ -324,7 +379,10 @@ func probar_cabeza() -> void:
 		b.paso(DT, n)
 		a.salidas.clear()
 		b.salidas.clear()
-	comprobar(a.coche.posicion() == b.coche.posicion() and a.coche.rumbo == b.coche.rumbo, "mirar no cambia la trayectoria")
+	comprobar(
+		a.coche.posicion() == b.coche.posicion() and a.coche.rumbo == b.coche.rumbo,
+		"mirar no cambia la trayectoria"
+	)
 
 
 func probar_ritmos() -> void:
@@ -340,7 +398,10 @@ func probar_ritmos() -> void:
 		for i in int(hz * 2.0):
 			c.paso(dt, 0.0, 1.0, 0.0)
 		finales.append(c.posicion())
-	comprobar(finales[0].distance_to(finales[1]) < 0.6 and finales[2].distance_to(finales[1]) < 0.3, "la conducción no depende del ritmo de pasos (%s)" % str(finales))
+	comprobar(
+		finales[0].distance_to(finales[1]) < 0.6 and finales[2].distance_to(finales[1]) < 0.3,
+		"la conducción no depende del ritmo de pasos (%s)" % str(finales)
+	)
 
 
 func probar_ruta(corta: bool, perfil: String, camino: String) -> Dictionary:
@@ -365,8 +426,30 @@ func probar_ruta(corta: bool, perfil: String, camino: String) -> Dictionary:
 	for h in momentos:
 		if h.resultado == "bien":
 			bien += 1
-	print("  %s %s %s: fin=%s t=%s errores=%d momentos=%d bien=%d vueltas=%s" % ["corta" if corta else "larga", perfil, camino, v.estado == Viaje.Estado.FIN, v.crono(), v.errores, momentos.size(), bien, str(vueltas)])
-	return {"fin": v.estado == Viaje.Estado.FIN, "t": v.reloj, "errores": v.errores, "momentos": momentos.size(), "bien": bien, "v": v}
+	print(
+		(
+			"  %s %s %s: fin=%s t=%s errores=%d momentos=%d bien=%d vueltas=%s"
+			% [
+				"corta" if corta else "larga",
+				perfil,
+				camino,
+				v.estado == Viaje.Estado.FIN,
+				v.crono(),
+				v.errores,
+				momentos.size(),
+				bien,
+				str(vueltas)
+			]
+		)
+	)
+	return {
+		"fin": v.estado == Viaje.Estado.FIN,
+		"t": v.reloj,
+		"errores": v.errores,
+		"momentos": momentos.size(),
+		"bien": bien,
+		"v": v
+	}
 
 
 func probar_rutas() -> void:
@@ -376,7 +459,10 @@ func probar_rutas() -> void:
 			var nombre: String = ("corta " if corta else "larga ") + camino
 			comprobar(r.fin, "ruta %s: se termina con acciones reales" % nombre)
 			comprobar(r.momentos == 15, "ruta %s: 15 momentos" % nombre)
-			comprobar(r.bien >= 12, "ruta %s: conducción prudente resuelve casi todo (%d)" % [nombre, r.bien])
+			comprobar(
+				r.bien >= 12,
+				"ruta %s: conducción prudente resuelve casi todo (%d)" % [nombre, r.bien]
+			)
 			comprobar(r.errores == 0, "ruta %s: sin repeticiones" % nombre)
 			if corta:
 				comprobar(r.t > 90.0 and r.t < 170.0, "ruta corta de unos 2 min (%.0f s)" % r.t)
@@ -385,7 +471,9 @@ func probar_rutas() -> void:
 			if corta and camino == "rojo":
 				var v: Viaje = r.v
 				comprobar(v.narracion == Viaje.RADIO[5], "subtítulo final de la radio")
-				comprobar(v.momentos.historial[14].id == "casa", "el último momento es llegar a casa")
+				comprobar(
+					v.momentos.historial[14].id == "casa", "el último momento es llegar a casa"
+				)
 	# Temerario: sin bloqueos aunque falle; vuelve a puntos coherentes.
 	var t := probar_ruta(true, "temerario", "rojo")
 	comprobar(t.errores > 0, "conducir a fondo sin esquivar tiene consecuencias")
@@ -407,11 +495,22 @@ func probar_sin_limpiar() -> void:
 		if h.id == "despejada":
 			despejada = h.resultado
 	comprobar(v.estado == Viaje.Estado.FIN, "sin limpiar también se puede terminar")
-	comprobar(despejada != "" and despejada != "bien", "las escobillas automáticas no resuelven el momento del cristal (%s)" % despejada)
+	comprobar(
+		despejada != "" and despejada != "bien",
+		"las escobillas automáticas no resuelven el momento del cristal (%s)" % despejada
+	)
 
 
 ## El niño del retrovisor: n pasos con la aceleración del carro fijada.
-func animar(n: Nino, v: Viaje, segundos: float, lateral := 0.0, longitudinal := 0.0, eventos := [], golpes := []) -> Dictionary:
+func animar(
+	n: Nino,
+	v: Viaje,
+	segundos: float,
+	lateral := 0.0,
+	longitudinal := 0.0,
+	eventos := [],
+	golpes := []
+) -> Dictionary:
 	var minimo := {"respira": 9.0, "cuerpo_x": 99.0, "cuerpo_y": 99.0, "boca": 9.0}
 	var maximo := {"respira": -9.0, "cuerpo_x": -99.0, "cerca": -9.0, "boca": -9.0, "parpado": 0.0}
 	var cerrados := 0
@@ -444,13 +543,19 @@ func probar_nino() -> void:
 	var quieto := animar(n, v, 12.0)
 	animar(gemelo, v, 12.0)
 	comprobar(quieto.min.respira < -0.8 and quieto.max.respira > 0.8, "el niño respira")
-	comprobar(quieto.parpadeos >= 2 and quieto.parpadeos <= 8, "parpadea de vez en cuando (%d en 12 s)" % quieto.parpadeos)
+	comprobar(
+		quieto.parpadeos >= 2 and quieto.parpadeos <= 8,
+		"parpadea de vez en cuando (%d en 12 s)" % quieto.parpadeos
+	)
 	comprobar(quieto.max.cuerpo_x - quieto.min.cuerpo_x > 0.8, "parado se acomoda en el asiento")
 	comprobar(n.cuerpo.length() < 3.0, "sin salirse de su sitio (%.2f px)" % n.cuerpo.length())
 	# Curva a la derecha: el cuerpo se va a la izquierda del espejo.
 	animar(n, v, 1.5, 3.0)
 	animar(gemelo, v, 1.5)
-	comprobar(n.cuerpo.x - gemelo.cuerpo.x < -2.5, "en la curva se inclina hacia fuera (%.2f px)" % (n.cuerpo.x - gemelo.cuerpo.x))
+	comprobar(
+		n.cuerpo.x - gemelo.cuerpo.x < -2.5,
+		"en la curva se inclina hacia fuera (%.2f px)" % (n.cuerpo.x - gemelo.cuerpo.x)
+	)
 	comprobar(n.inclina - gemelo.inclina < -0.03, "y ladea la cabeza")
 	animar(n, v, 2.5)
 	animar(gemelo, v, 2.5)
@@ -465,7 +570,10 @@ func probar_nino() -> void:
 		n.paso(DT, v, [], [{"fuerza": 0.9, "lado": 1.0, "eje": 1}] if i == 0 else [])
 		gemelo.paso(DT, v, [], [])
 		salto = minf(salto, n.cuerpo.y - gemelo.cuerpo.y)
-	comprobar(salto < -1.0 and absf(n.cuerpo.y - gemelo.cuerpo.y) < 0.5, "un bache lo hace saltar y vuelve a sentarse")
+	comprobar(
+		salto < -1.0 and absf(n.cuerpo.y - gemelo.cuerpo.y) < 0.5,
+		"un bache lo hace saltar y vuelve a sentarse"
+	)
 	# La ola atrae la mirada hacia el mar.
 	v.ola = {"s": v.coche.s + 40.0, "t": -1.0, "fuerza": 0.5}
 	animar(n, v, 0.8)
@@ -493,7 +601,10 @@ func probar_nino() -> void:
 	b.iniciar(5)
 	animar(a, v, 6.0, 1.0)
 	animar(b, v, 6.0, 1.0)
-	comprobar(a.cuerpo == b.cuerpo and a.parpado == b.parpado and a.mirada == b.mirada, "misma semilla, mismos gestos")
+	comprobar(
+		a.cuerpo == b.cuerpo and a.parpado == b.parpado and a.mirada == b.mirada,
+		"misma semilla, mismos gestos"
+	)
 
 
 func probar_semilla() -> void:
