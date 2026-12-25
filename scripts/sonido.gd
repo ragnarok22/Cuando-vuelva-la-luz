@@ -25,23 +25,24 @@ const EVENTOS := {
 var _pistas := {}
 var _niveles := {}
 var _mudo := false
-var _con_salida := true
+var con_salida := true
 var _arranque := 0.0
 var _velocidad := 0.0
 var _marcha := 0.0
 var _fondo := 0.0
 var _sombra := 0.0
 var _atenuacion := 0.0
+var _mezcla_voz := 1.0
 var _azar := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
 	# Ahorra decodificación sin dispositivo de audio, salvo al grabar vídeo.
 	if AudioServer.has_method("get_driver_name") and not OS.has_feature("movie"):
-		_con_salida = AudioServer.call("get_driver_name") != "Dummy"
+		con_salida = AudioServer.call("get_driver_name") != "Dummy"
 	for nombre in FONDOS:
 		var pista := _crear(nombre, FONDOS[nombre], true)
-		if _con_salida:
+		if con_salida:
 			pista.play()
 	for nombre in EVENTOS:
 		_crear(nombre, EVENTOS[nombre][0], false)
@@ -66,7 +67,7 @@ func _nivel(nombre: String, amplitud: float) -> void:
 	pista.volume_db = -80.0 if _mudo else linear_to_db(maxf(0.0001, amplitud))
 
 
-func actualizar(velocidad: float, oscuridad: float, activo: bool, delta: float) -> void:
+func actualizar(velocidad: float, oscuridad: float, activo: bool, delta: float, habla: bool) -> void:
 	var paso := maxf(0.0, delta)
 	var objetivo := clampf(velocidad, 0.0, 1.0) if activo else 0.0
 	_velocidad = lerpf(_velocidad, objetivo, 1.0 - exp(-3.1 * paso))
@@ -83,8 +84,13 @@ func actualizar(velocidad: float, oscuridad: float, activo: bool, delta: float) 
 	ruedas.pitch_scale = 0.70 + 0.50 * _velocidad
 	var carga := clampf((objetivo - _velocidad) * 2.4, -0.33, 0.58)
 	var entrada := 1.0 - smoothstep(0.4, 1.36, _arranque)
-	var ambiente := _fondo * (0.56 + 0.44 * _marcha) * (1.0 - _atenuacion)
-	var traccion := _marcha * (1.0 - _atenuacion) * entrada
+	# Deja espacio a la voz sin ocultar las señales de juego.
+	var ritmo := 25.0 if habla else 3.5
+	_mezcla_voz = lerpf(_mezcla_voz, 0.5 if habla else 1.0, 1.0 - exp(-ritmo * paso))
+	for nombre in ["motor", "radio", "final"]:
+		_nivel(nombre, EVENTOS[nombre][1] * _mezcla_voz)
+	var ambiente := _mezcla_voz * _fondo * (0.56 + 0.44 * _marcha) * (1.0 - _atenuacion)
+	var traccion := _mezcla_voz * _marcha * (1.0 - _atenuacion) * entrada
 	_nivel("bloque", (0.18 + 0.13 * _velocidad) * (1.0 + carga) * traccion)
 	_nivel("asfalto", 0.23 * sqrt(_velocidad) * traccion)
 	_nivel("cristal", (0.18 + 0.06 * _velocidad) * ambiente)
@@ -107,7 +113,7 @@ func efecto(nombre: String) -> void:
 			_atenuacion = 0.43
 		"final":
 			_atenuacion = 0.73
-	if not _mudo and _con_salida:
+	if not _mudo and con_salida:
 		pista.play()
 
 

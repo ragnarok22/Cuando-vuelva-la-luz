@@ -175,7 +175,7 @@ func _process(delta:float) -> void:
             if espera<0.: _habla(emision)
         juego.salidas.clear()
         _escena(dt)
-    sonido.actualizar(juego.velocidad/Viaje.MAXIMA,1.-ambiente.z,ruta and not pausa,dt)
+    sonido.actualizar(juego.velocidad/Viaje.MAXIMA,1.-ambiente.z,ruta and not pausa,dt,locutor.playing)
     ui.oculto=oculto
     ui.queue_redraw()
 
@@ -204,7 +204,7 @@ func _habla(indice:int) -> void:
     if ResourceLoader.exists(nombre):
         locutor.stream=load(nombre)
         locutor.volume_db=-80. if mudo else -1.2
-        locutor.play()
+        if sonido.con_salida: locutor.play()
 
 func _notification(what:int) -> void:
     if what==NOTIFICATION_WM_CLOSE_REQUEST: _salir()

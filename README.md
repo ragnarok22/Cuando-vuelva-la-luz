@@ -12,7 +12,7 @@ Importa `project.godot` en Godot 4.8 y ejecuta la escena principal con F5. La es
 - `scripts/costa.gd` construye mallas de la calzada, el muro, las aceras, los postes y los edificios. La cámara se desplaza por la carretera. El coche de delante es un plano con textura. La ciudad reutiliza fachadas y algunos elementos al recorrer el tramo.
 - `scripts/cabina.gd` compone las piezas de la imagen original con el retrovisor alternativo, las escobillas y la aguja. Se limita la rotación de la cámara a la zona que cubre la cabina.
 - `shaders/` contiene los materiales de iluminación, reflejos aproximados sobre el asfalto, ambiente marítimo, parabrisas y salpicaduras. Se usa el renderizador Compatibility y una resolución interna de 1600 × 900.
-- `scripts/sonido.gd` mezcla efectos Ogg en tiempo real. La carpeta `voz` explica cómo añadir grabaciones opcionales al reproductor.
+- `scripts/sonido.gd` mezcla efectos Ogg en tiempo real. La carpeta [voz](voz/LEEME.txt) contiene las seis intervenciones del padre. El fondo baja de volumen mientras habla.
 - `scripts/juego.gd` conecta el viaje, los controles, el audio y los gráficos. La interfaz se dibuja en `scripts/tablero.gd`.
 
 ## Comprobar

@@ -23,6 +23,10 @@ func verificar_juego():
     escena.set_process(false)
     var r=escena.juego
     verificar(r.estado==0,"portada")
+    verificar(escena.TOMAS.size()==r.RADIO.size(),"una grabación por subtítulo")
+    for toma in escena.TOMAS:
+        var voz=load("res://voz/"+toma+".ogg")
+        verificar(voz is AudioStreamOggVorbis and not voz.loop and voz.get_length()>0. and voz.get_length()<5.,"voz "+toma)
     tecla(KEY_T)
     verificar(r.corta and r.estado==1,"modo corto")
     tecla(KEY_M)
@@ -48,6 +52,8 @@ func verificar_juego():
             if r.anomalia(): tecla(KEY_SPACE)
         if r.estado==4: break
     verificar(ids.size()==15 and r.estado==4 and r.errores==1,"partida jugable con teclas")
+    for i in 8: escena._process(.1)
+    verificar(escena.locutor.stream != null and escena.locutor.stream.resource_path=="res://voz/fin.ogg" and r.narracion==r.RADIO[5],"voz y subtítulo al llegar a casa")
     tecla(KEY_ENTER)
     verificar(r.estado==1 and r.vuelta==0 and r.errores==0,"reinicio")
     tecla(KEY_ESCAPE)
