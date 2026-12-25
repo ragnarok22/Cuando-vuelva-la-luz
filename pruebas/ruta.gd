@@ -6,6 +6,7 @@ const Viaje := preload("res://scripts/viaje.gd")
 const Vehiculo := preload("res://scripts/vehiculo.gd")
 const Trazado := preload("res://scripts/trazado.gd")
 const Piloto := preload("res://pruebas/piloto.gd")
+const Nino := preload("res://scripts/nino.gd")
 const DT := 1.0 / 60.0
 
 var fallos := 0
@@ -409,6 +410,92 @@ func probar_sin_limpiar() -> void:
 	comprobar(despejada != "" and despejada != "bien", "las escobillas automáticas no resuelven el momento del cristal (%s)" % despejada)
 
 
+## El niño del retrovisor: n pasos con la aceleración del carro fijada.
+func animar(n: Nino, v: Viaje, segundos: float, lateral := 0.0, longitudinal := 0.0, eventos := [], golpes := []) -> Dictionary:
+	var minimo := {"respira": 9.0, "cuerpo_x": 99.0, "cuerpo_y": 99.0, "boca": 9.0}
+	var maximo := {"respira": -9.0, "cuerpo_x": -99.0, "cerca": -9.0, "boca": -9.0, "parpado": 0.0}
+	var cerrados := 0
+	var cerrado := false
+	for i in int(round(segundos / DT)):
+		v.coche.acel_lat = lateral
+		v.coche.acel_long = longitudinal
+		n.paso(DT, v, eventos if i == 0 else [], golpes if i == 0 else [])
+		minimo.respira = minf(minimo.respira, n.respira)
+		maximo.respira = maxf(maximo.respira, n.respira)
+		minimo.cuerpo_x = minf(minimo.cuerpo_x, n.cuerpo.x)
+		minimo.cuerpo_y = minf(minimo.cuerpo_y, n.cuerpo.y)
+		maximo.cuerpo_x = maxf(maximo.cuerpo_x, n.cuerpo.x)
+		maximo.cerca = maxf(maximo.cerca, n.cerca)
+		minimo.boca = minf(minimo.boca, n.boca)
+		maximo.boca = maxf(maximo.boca, n.boca)
+		if n.parpado > 0.95 and not cerrado:
+			cerrados += 1
+		cerrado = n.parpado > 0.95
+	return {"min": minimo, "max": maximo, "parpadeos": cerrados}
+
+
+func probar_nino() -> void:
+	var v := nuevo()
+	var n := Nino.new()
+	# Gemelo con la misma semilla y sin fuerzas: separa la inercia del desasosiego.
+	var gemelo := Nino.new()
+	n.iniciar(1)
+	gemelo.iniciar(1)
+	var quieto := animar(n, v, 12.0)
+	animar(gemelo, v, 12.0)
+	comprobar(quieto.min.respira < -0.8 and quieto.max.respira > 0.8, "el niño respira")
+	comprobar(quieto.parpadeos >= 2 and quieto.parpadeos <= 8, "parpadea de vez en cuando (%d en 12 s)" % quieto.parpadeos)
+	comprobar(quieto.max.cuerpo_x - quieto.min.cuerpo_x > 0.8, "parado se acomoda en el asiento")
+	comprobar(n.cuerpo.length() < 3.0, "sin salirse de su sitio (%.2f px)" % n.cuerpo.length())
+	# Curva a la derecha: el cuerpo se va a la izquierda del espejo.
+	animar(n, v, 1.5, 3.0)
+	animar(gemelo, v, 1.5)
+	comprobar(n.cuerpo.x - gemelo.cuerpo.x < -2.5, "en la curva se inclina hacia fuera (%.2f px)" % (n.cuerpo.x - gemelo.cuerpo.x))
+	comprobar(n.inclina - gemelo.inclina < -0.03, "y ladea la cabeza")
+	animar(n, v, 2.5)
+	animar(gemelo, v, 2.5)
+	comprobar(n.cuerpo.distance_to(gemelo.cuerpo) < 0.3, "al salir de la curva vuelve a su sitio")
+	animar(n, v, 1.0, 0.0, -6.0)
+	animar(gemelo, v, 1.0)
+	comprobar(n.cerca - gemelo.cerca > 0.015, "al frenar se va hacia delante, hacia el espejo")
+	animar(n, v, 2.5)
+	animar(gemelo, v, 2.5)
+	var salto := 0.0
+	for i in 90:
+		n.paso(DT, v, [], [{"fuerza": 0.9, "lado": 1.0, "eje": 1}] if i == 0 else [])
+		gemelo.paso(DT, v, [], [])
+		salto = minf(salto, n.cuerpo.y - gemelo.cuerpo.y)
+	comprobar(salto < -1.0 and absf(n.cuerpo.y - gemelo.cuerpo.y) < 0.5, "un bache lo hace saltar y vuelve a sentarse")
+	# La ola atrae la mirada hacia el mar.
+	v.ola = {"s": v.coche.s + 40.0, "t": -1.0, "fuerza": 0.5}
+	animar(n, v, 0.8)
+	comprobar(n.mirada.x < -0.6 and n.giro < -0.3, "mira hacia la ola, del lado del mar")
+	v.ola = {"s": -1000.0, "t": 99.0, "fuerza": 0.0}
+	# Si lo miras por el espejo, te devuelve la mirada.
+	v.mirando = true
+	animar(n, v, 0.6)
+	comprobar(n.mirada.length() < 0.1, "sostiene la mirada cuando lo miras")
+	v.mirando = false
+	# Habla solo cuando la línea es suya.
+	v.linea("NIÑO", "Por ahí, por donde estaba el cine.", 3.0)
+	var habla := animar(n, v, 1.5)
+	comprobar(habla.max.boca > 0.4, "mueve la boca cuando habla")
+	v.duracion_texto = 0.0
+	animar(n, v, 1.0)
+	comprobar(n.boca < 0.01, "y la cierra al callar")
+	v.linea("RADIO", "¿Me copias, mijo?", 3.0)
+	var radio := animar(n, v, 1.0)
+	comprobar(radio.max.boca < 0.01, "no habla cuando habla la radio")
+	# Determinista.
+	var a := Nino.new()
+	var b := Nino.new()
+	a.iniciar(5)
+	b.iniciar(5)
+	animar(a, v, 6.0, 1.0)
+	animar(b, v, 6.0, 1.0)
+	comprobar(a.cuerpo == b.cuerpo and a.parpado == b.parpado and a.mirada == b.mirada, "misma semilla, mismos gestos")
+
+
 func probar_semilla() -> void:
 	var a := probar_ruta(true, "prudente", "rojo")
 	var b := probar_ruta(true, "prudente", "rojo")
@@ -427,6 +514,7 @@ func _initialize() -> void:
 	probar_ritmos()
 	probar_rutas()
 	probar_sin_limpiar()
+	probar_nino()
 	probar_semilla()
 	print("Comprobaciones: ", pruebas, ", fallos: ", fallos)
 	quit(1 if fallos else 0)

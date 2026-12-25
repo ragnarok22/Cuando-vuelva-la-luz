@@ -8,6 +8,8 @@ extends SceneTree
 ##   cubo.png     cubo cromado y radios horizontales.
 ##   mano_izq.png mano, reloj y antebrazo izquierdos.
 ##   mano_der.png mano y antebrazo derechos.
+##   nino.png     el niño del retrovisor recortado, con borde suave.
+##   nino_hueco.png zona que puede quedar al descubierto cuando el niño se mueve.
 ## Además ajusta la elipse del aro y la imprime para scripts/cabina.gd.
 ##
 ## Uso: godot --headless --path . --script res://herramientas/capas.gd
@@ -25,6 +27,11 @@ const AGUJA := [546,706, 554,706, 598,815, 587,815]
 const MARCO := [0,0, 1672,0, 1672,68, 1392,55, 1177,49, 948,44, 774,44, 565,53, 414,62, 320,73, 272,89, 236,114, 209,148, 184,201, 166,250, 153,296, 129,390, 111,494, 99,576, 92,628, 91,660, 95,673, 106,681, 129,678, 159,671, 265,652, 274,941, 0,941]
 const TABLERO := [390,941, 394,606, 430,591, 545,574, 658,563, 759,556, 948,551, 1145,548, 1335,554, 1474,565, 1598,582, 1672,593, 1672,941]
 const HUECO := [262,653, 396,605, 392,941, 272,941]
+# Silueta del niño en el retrovisor (pelo, cara, cuello y hombros).
+const NINO := [1010,262, 1013,252, 1020,236, 1045,221, 1060,216, 1062,203, 1058,190, 1053,178, 1050,166, 1040,156, 1033,140, 1031,124, 1037,108, 1050,98, 1070,91, 1092,87, 1113,86, 1135,88, 1157,91, 1177,98, 1193,108, 1203,122, 1204,138, 1197,152, 1192,160, 1194,172, 1186,183, 1176,190, 1172,200, 1170,213, 1180,217, 1200,221, 1222,229, 1236,240, 1243,252, 1246,262]
+## Recorte de las capas del niño dentro de la ilustración.
+const NINO_ORIGEN := Vector2i(1000, 80)
+const NINO_TAM := Vector2i(252, 186)
 
 var img: Image
 
@@ -121,6 +128,7 @@ func _initialize() -> void:
 				fondo.set_pixel(x, y, f.lerp(o, k))
 	fondo.save_png("res://arte/capas/tablero.png")
 	_ajustar_elipse(aro)
+	_nino()
 	print("Capas guardadas en arte/capas/")
 	quit()
 
@@ -182,6 +190,45 @@ func _cerrar(m: PackedByteArray, r: int) -> PackedByteArray:
 
 
 ## Capa RGBA con borde suavizado: el alfa es un promedio de la máscara.
+## El niño y su hueco, recortados a su rectángulo.
+func _nino() -> void:
+	var m := _poligono(NINO)
+	var alfa := _suavizar(m, 2)
+	var hueco := _suavizar(_dilatar(m, 6), 3)
+	var capa := Image.create(NINO_TAM.x, NINO_TAM.y, false, Image.FORMAT_RGBA8)
+	var zona := Image.create(NINO_TAM.x, NINO_TAM.y, false, Image.FORMAT_L8)
+	for y in NINO_TAM.y:
+		for x in NINO_TAM.x:
+			var i := (y + NINO_ORIGEN.y) * W + x + NINO_ORIGEN.x
+			var c := img.get_pixel(x + NINO_ORIGEN.x, y + NINO_ORIGEN.y)
+			c.a = alfa[i]
+			capa.set_pixel(x, y, c)
+			zona.set_pixel(x, y, Color(hueco[i], hueco[i], hueco[i]))
+	capa.save_png("res://arte/capas/nino.png")
+	zona.save_png("res://arte/capas/nino_hueco.png")
+
+
+## Máscara binaria a valores 0-1 con un desenfoque de caja separable.
+func _suavizar(m: PackedByteArray, r: int) -> PackedFloat32Array:
+	var tmp := PackedFloat32Array()
+	tmp.resize(W * H)
+	var salida := PackedFloat32Array()
+	salida.resize(W * H)
+	for y in H:
+		for x in W:
+			var s := 0.0
+			for dx in range(-r, r + 1):
+				s += m[y * W + clampi(x + dx, 0, W - 1)]
+			tmp[y * W + x] = s / (2 * r + 1)
+	for y in H:
+		for x in W:
+			var s := 0.0
+			for dy in range(-r, r + 1):
+				s += tmp[clampi(y + dy, 0, H - 1) * W + x]
+			salida[y * W + x] = s / (2 * r + 1)
+	return salida
+
+
 func _guardar_capa(m: PackedByteArray, nombre: String, radio: float) -> void:
 	var r := int(ceil(radio))
 	var capa := Image.create(W, H, false, Image.FORMAT_RGBA8)

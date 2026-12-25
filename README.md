@@ -20,6 +20,13 @@ La simulación está separada de la representación. Todo lo que decide el juego
 - `scripts/momentos.gd` contiene los quince momentos (tres por vuelta). Cada uno pasa por aviso, oportunidad, resolución y recuperación, con una pista, una acción con los controles de siempre, una consecuencia visible y una salida si fallas.
 - `scripts/costa.gd` construye la calle, las fachadas, los carros 3D (el rojo usa la textura trasera original), la parada de guagua, la bicicleta y la isleta. Coloca la cámara en el ojo del conductor sobre el carro. Los faros siguen al carro, no a la cabeza.
 - `scripts/cabina.gd` compone la cabina en capas a partir de `arte/cabina.png`: tablero fijo, aro y cubo que giran sobre su eje en el plano del volante, y brazos que se doblan desde el borde del cuadro. También el retrovisor, las escobillas y la aguja calibrada con los rótulos pintados. `herramientas/capas.gd` regenera las capas en `arte/capas/` (`make capas`). El original no se modifica.
+- `scripts/nino.gd` da vida al niño del retrovisor a paso fijo y con semilla:
+  - inercia del cuerpo y de la cabeza en curvas, frenadas y baches;
+  - respiración y desasosiego en el asiento, parpadeo;
+  - una mirada que busca la ola, el cine iluminado o la casa, y que te sostiene cuando lo miras con R;
+  - más miedo en el apagón, y la boca cuando habla.
+
+  La cabina lo dibuja como una malla deformable sobre el asiento vacío (`arte/vacio.png`), con ojos, párpados y boca en el shader.
 - `shaders/cristal.gdshader` acumula el agua de la lluvia y las salpicaduras. Cada escobilla seca solo el arco que barre, y la humedad vuelve poco a poco.
 - `scripts/sonido.gd` reutiliza los Ogg del proyecto. El motor sigue las rpm y la carga, con cortes al cambiar de marcha y retención. Rodadura mojada, chapoteo, bache, roce y golpe suenan distintos. El mar suena a la izquierda y los portales a la derecha. Un limitador evita saturar, y el fondo baja mientras habla la radio. La carpeta [voz](voz/LEEME.txt) contiene las seis intervenciones del padre. El juego se puede terminar aunque falten.
 - `scripts/juego.gd` conecta la simulación, los controles (InputMap registrado en código), los resortes de la carrocería, el sonido y los gráficos. La interfaz se dibuja en `scripts/tablero.gd`.
@@ -35,8 +42,8 @@ make cabina         # solo la integración con la escena
 make ritmo          # la misma conducción a 30, 60 y 120 FPS con el bucle real
 ```
 
-- `pruebas/ruta.gd` (70 comprobaciones) cubre la dinámica (0–40 km/h, velocidad máxima, frenada en mojado, rodar sin gas), el reposo durante 10 s, girar parado y las correcciones cortas. También que solo con W no se termina, que no hay saltos laterales y que mirar no cambia la trayectoria. Prueba el bache con la misma semilla al frenar, acelerar o esquivar; roces, choques y reapariciones sin quedar atrapado; y las dos rutas completas con un piloto que solo usa lo que ve un jugador y pulsa teclas digitales.
-- `pruebas/cabina.gd` (54 comprobaciones) usa la escena real: mapa de controles, voces, pausa, silencio, volante dibujado, aguja, cabeza y faros, 30/60/120 FPS, una partida corta completa con teclas, el final con voz, repetir, menú, viaje completo y pausa al perder el foco.
+- `pruebas/ruta.gd` (91 comprobaciones) cubre la dinámica (0–40 km/h, velocidad máxima, frenada en mojado, rodar sin gas), el reposo durante 10 s, girar parado y las correcciones cortas. También que solo con W no se termina, que no hay saltos laterales y que mirar no cambia la trayectoria. Prueba el bache con la misma semilla al frenar, acelerar o esquivar; roces, choques y reapariciones sin quedar atrapado; las dos rutas completas con un piloto que solo usa lo que ve un jugador y pulsa teclas digitales, y los gestos del niño.
+- `pruebas/cabina.gd` (57 comprobaciones) usa la escena real: mapa de controles, el niño que respira y parpadea, voces, pausa, silencio, volante dibujado, aguja, cabeza y faros, 30/60/120 FPS, una partida corta completa con teclas, el final con voz, repetir, menú, viaje completo y pausa al perder el foco.
 - `pruebas/ritmo.gd` corre con `--fixed-fps 30`, `60` y `120`; `make ritmo` compara las tres posiciones.
 
 ## Exportar a macOS

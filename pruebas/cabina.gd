@@ -90,6 +90,16 @@ func verificar_juego() -> void:
 	tecla(KEY_T)
 	r = escena.juego
 	verificar(r.corta and r.estado == 1, "T: prueba corta con la conducción nueva")
+	# El niño del retrovisor está vivo aunque el carro esté parado.
+	var nino: Polygon2D = escena.cabina.nino
+	verificar(nino != null and nino.get_parent() == escena.cabina.espejo, "el niño es una capa del retrovisor")
+	var antes: PackedVector2Array = nino.polygon.duplicate()
+	var parpado := 0.0
+	for i in 60 * 7:
+		cuadro(1.0 / 60.0)
+		parpado = maxf(parpado, escena.cabina.nino_mat.get_shader_parameter("parpado"))
+	verificar(nino.polygon != antes, "respira y se mueve con el carro parado")
+	verificar(parpado > 0.9, "parpadea en pantalla")
 	tecla(KEY_M)
 	verificar(escena.mudo and escena.ui.mudo, "sonido desactivado")
 	tecla(KEY_M)

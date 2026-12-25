@@ -9,6 +9,7 @@ const Cabina := preload("res://scripts/cabina.gd")
 const Tablero := preload("res://scripts/tablero.gd")
 const Sonido := preload("res://scripts/sonido.gd")
 const Trazado := preload("res://scripts/trazado.gd")
+const Nino := preload("res://scripts/nino.gd")
 const TOMAS := ["uno", "dos", "tres", "cuatro", "cinco", "fin"]
 const ACCIONES := {
 	"acelerar": [["fisica", KEY_W], ["fisica", KEY_UP]],
@@ -30,6 +31,7 @@ const ACCIONES := {
 }
 
 var juego := Viaje.new()
+var nino := Nino.new()
 var calle := Costa.new()
 var cabina := Cabina.new()
 var ui := Tablero.new()
@@ -119,6 +121,7 @@ func iniciar(corta: bool) -> void:
 	locutor.stop()
 	espera = -1.0
 	juego.iniciar(corta)
+	nino.iniciar(juego.semilla)
 	_pausar(false)
 	oculto = false
 	t = 0.0
@@ -247,6 +250,7 @@ func _physics_process(dt: float) -> void:
 	_previo = _actual
 	var m := leer_mandos()
 	juego.paso(dt, m)
+	nino.paso(dt, juego, juego.salidas, juego.impulsos)
 	_resortes(dt)
 	for salida in juego.salidas:
 		var nombre: String = salida.nombre
@@ -291,6 +295,9 @@ func _foto() -> Dictionary:
 		"X": c.X, "s": c.s, "rumbo": c.rumbo, "volante": c.volante, "v": c.v,
 		"rojo_s": r.s, "rojo_x": r.x, "rojo_rumbo": r.rumbo(),
 		"cabeceo": cabeceo, "balanceo": balanceo, "salto": salto, "cabeza": cabeza,
+		"nino_cuerpo": nino.cuerpo, "nino_cabeza": nino.cabeza, "nino_inclina": nino.inclina,
+		"nino_cerca": nino.cerca, "nino_giro": nino.giro, "nino_mirada": nino.mirada,
+		"nino_parpado": nino.parpado, "nino_respira": nino.respira, "nino_boca": nino.boca,
 	}
 
 

@@ -15,6 +15,12 @@ const GIRO_VISIBLE := deg_to_rad(26.0)
 const BRAZO_IZQ := [Rect2(0, 540, 460, 401), Vector2(40, 930), Vector2(300, 610)]
 const BRAZO_DER := [Rect2(790, 600, 430, 341), Vector2(1120, 941), Vector2(930, 670)]
 const CELDA := 18.0
+## El niño del retrovisor: recorte (herramientas/capas.gd), cuello y cara.
+const NINO_ORIGEN := Vector2(1000, 80)
+const NINO_TAM := Vector2(252, 186)
+const CUELLO := Vector2(1124, 228)
+const CARA := Vector2(1125, 170)
+const BASE_NINO := 262.0
 ## Velocímetro: eje de la aguja y ángulo (grados desde la vertical, horario)
 ## de cada rótulo pintado. La esfera salta del 30 al 50.
 const EJE_AGUJA := Vector2(627.5, 918.0)
@@ -33,6 +39,10 @@ var cubo: Polygon2D
 var mano_izq: Polygon2D
 var mano_der: Polygon2D
 var _brazos := []
+var nino_mat := ShaderMaterial.new()
+var nino: Polygon2D
+var _nino_base := PackedVector2Array()
+var _nino_pesos := PackedVector3Array()
 var espejo := Node2D.new()
 var escobilla_izq: Polygon2D
 var escobilla_der: Polygon2D
@@ -97,7 +107,9 @@ func _ready() -> void:
 	escobilla_izq = pieza(lienzo, [544, 577, 552, 563, 566, 553, 579, 553, 590, 560, 603, 568, 664, 550, 705, 540, 751, 533, 790, 526, 872, 518, 951, 511, 955, 514, 948, 522, 809, 548, 681, 574, 634, 589, 585, 583], PIVOTE_IZQ)
 	escobilla_der = pieza(lienzo, [1647, 590, 1641, 578, 1610, 569, 1547, 554, 1491, 542, 1388, 529, 1325, 521, 1323, 531, 1440, 553, 1533, 573, 1613, 590, 1647, 600], PIVOTE_DER)
 	lienzo.add_child(espejo)
-	pieza(espejo, [1082, 27, 1096, 82, 970, 86, 922, 91, 895, 97, 875, 111, 862, 131, 853, 160, 849, 188, 850, 211, 856, 232, 869, 247, 888, 255, 922, 260, 1041, 264, 1191, 265, 1272, 262, 1312, 259, 1331, 253, 1348, 241, 1357, 225, 1362, 201, 1360, 167, 1350, 132, 1339, 114, 1325, 102, 1306, 95, 1254, 88, 1138, 82, 1151, 30])
+	var marco_espejo := pieza(espejo, [1082, 27, 1096, 82, 970, 86, 922, 91, 895, 97, 875, 111, 862, 131, 853, 160, 849, 188, 850, 211, 856, 232, 869, 247, 888, 255, 922, 260, 1041, 264, 1191, 265, 1272, 262, 1312, 259, 1331, 253, 1348, 241, 1357, 225, 1362, 201, 1360, 167, 1350, 132, 1339, 114, 1325, 102, 1306, 95, 1254, 88, 1138, 82, 1151, 30])
+	marco_espejo.name = "Espejo"
+	_crear_nino()
 	lienzo.add_child(volante)
 	cubo = _capa(volante, "cubo", Vector2.ZERO)
 	aro = _capa(volante, "aro", Vector2.ZERO)
@@ -124,6 +136,68 @@ func transformacion_volante(angulo: float) -> Transform2D:
 	var r := Transform2D(angulo, Vector2.ZERO)
 	var m := _e * r * _e_inv
 	return Transform2D(0.0, CENTRO_VOLANTE) * m * Transform2D(0.0, -CENTRO_VOLANTE)
+
+
+## Malla del niño. Pesos por vértice: (cabeza, cuerpo, cara).
+func _crear_nino() -> void:
+	nino_mat.shader = cabina.shader
+	nino_mat.set_shader_parameter("capa", 2)
+	var textura: Texture2D = load("res://arte/capas/nino.png")
+	nino_mat.set_shader_parameter("nino_tex", textura)
+	cabina.set_shader_parameter("nino_hueco", load("res://arte/capas/nino_hueco.png"))
+	var celda := 7.0
+	var columnas := int(ceil(NINO_TAM.x / celda))
+	var filas := int(ceil(NINO_TAM.y / celda))
+	var uv := PackedVector2Array()
+	for j in filas + 1:
+		for i in columnas + 1:
+			var p := NINO_ORIGEN + Vector2(minf(i * celda, NINO_TAM.x), minf(j * celda, NINO_TAM.y))
+			_nino_base.append(p)
+			uv.append(p - NINO_ORIGEN)
+			var cabeza := smoothstep(238.0, 216.0, p.y)
+			# El cuerpo queda sujeto abajo, donde lo tapa el marco del espejo.
+			var cuerpo := smoothstep(BASE_NINO + 4.0, 232.0, p.y)
+			var cara := exp(-((p - CARA) / Vector2(30, 38)).length_squared())
+			_nino_pesos.append(Vector3(cabeza, cuerpo, cara))
+	var caras := []
+	for j in filas:
+		for i in columnas:
+			var a := j * (columnas + 1) + i
+			caras.append(PackedInt32Array([a, a + 1, a + columnas + 2, a + columnas + 1]))
+	nino = Polygon2D.new()
+	nino.name = "Nino"
+	nino.polygon = _nino_base
+	nino.uv = uv
+	nino.polygons = caras
+	nino.texture = textura
+	nino.material = nino_mat
+	nino.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	espejo.add_child(nino)
+
+
+## Postura del niño: el cuerpo respira y se mece; la cabeza gira sobre el cuello.
+func _postura_nino(p: Dictionary, suave: float) -> void:
+	var cuerpo: Vector2 = p.nino_cuerpo * suave
+	var cabeza: Vector2 = p.nino_cabeza * suave
+	var inclina: float = p.nino_inclina * suave
+	var cerca: float = p.nino_cerca * suave
+	var respira: float = p.nino_respira
+	var giro: float = p.nino_giro
+	var rot := Transform2D(inclina, Vector2.ZERO)
+	var puntos := PackedVector2Array()
+	puntos.resize(_nino_base.size())
+	for i in _nino_base.size():
+		var b := _nino_base[i]
+		var w := _nino_pesos[i]
+		# Respirar: el pecho sube y los hombros se levantan un poco.
+		var pecho := Vector2(0.0, (b.y - BASE_NINO) * 0.012 * respira)
+		var en_cuerpo := b + (cuerpo + pecho) * w.y
+		var en_cabeza := CUELLO + rot * (b - CUELLO) * (1.0 + cerca) + cuerpo + cabeza + pecho
+		var q := en_cuerpo.lerp(en_cabeza, w.x)
+		# La cara se desliza dentro de la cabeza al girar hacia una ventana.
+		q.x += giro * 3.4 * w.z
+		puntos[i] = q
+	nino.polygon = puntos
 
 
 ## Malla deformable del brazo: peso 0 donde sale del cuadro, 1 en la mano.
@@ -227,6 +301,14 @@ func mostrar(v, p: Dictionary, enfocar: float, temblor: float, suave: float) -> 
 		mat.set_shader_parameter("flash", smoothstep(0.0, 0.55, v.largas))
 		mat.set_shader_parameter("tiempo", t)
 	cabina.set_shader_parameter("presencia", v.chico)
+	_postura_nino(p, 0.6 + 0.4 * suave)
+	for clave in ["paso", "faroles", "flash", "tiempo"]:
+		nino_mat.set_shader_parameter(clave, cabina.get_shader_parameter(clave))
+	nino_mat.set_shader_parameter("presencia", v.chico)
+	nino_mat.set_shader_parameter("espejo", enfocar)
+	nino_mat.set_shader_parameter("mirada", p.nino_mirada)
+	nino_mat.set_shader_parameter("parpado", p.nino_parpado)
+	nino_mat.set_shader_parameter("boca", p.nino_boca)
 	cabina.set_shader_parameter("aguja", angulo_aguja(v.coche.kmh()))
 	cabina.set_shader_parameter("espejo", enfocar)
 	cabina.set_shader_parameter("avance", s)
