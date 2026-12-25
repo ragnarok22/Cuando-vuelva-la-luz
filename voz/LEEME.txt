@@ -1,0 +1,12 @@
+Las seis intervenciones del padre ya tienen subtítulos. La versión 0.1.0 se juega con ambiente de radio sin locución grabada.
+
+El reproductor opcional de las frases se encuentra en scripts/juego.gd. Para incorporar grabaciones al proyecto, guarda en esta carpeta pistas Ogg Vorbis con los siguientes nombres. La línea se reproduce al comenzar cada vuelta o al llegar a casa. Se recomienda una voz seca, sin silencio inicial y con picos por debajo de −3 dB, de menos de 5 segundos por frase.
+
+uno.ogg     ¿Me copias, mi hijo? Si ves algo raro, hazme un cambio de luces.
+dos.ogg     Fíjate bien. El carro que va delante de ti es el mío.
+tres.ogg    ¿Te acuerdas del cine? Los domingos te llevaba a la matiné.
+cuatro.ogg  No tengas miedo del apagón. Mira por el espejo.
+cinco.ogg   Ya casi estamos en casa. Esta vez no me sueltes la mano.
+fin.ogg     Llegamos, mi hijo. Ya puedes apagar el carro.
+
+Godot importa estos audios al abrir el proyecto. Las versiones exportadas se actualizan al exportar de nuevo.

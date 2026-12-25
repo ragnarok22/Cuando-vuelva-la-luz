@@ -1,0 +1,38 @@
+CUANDO VUELVA LA LUZ
+La Habana, 02:37 a. m.    /    Prototipo 0.1.0
+
+CÓMO EMPEZAR
+
+Si descargaste la aplicación para Mac, descomprime el ZIP y abre «Cuando vuelva la luz.app». El paquete universal contiene versiones para Apple Silicon (macOS 13 o posterior) e Intel (macOS 11 o posterior). Funciona sin conexión y trae su propio motor. Se firmó de manera local para pruebas, sin notarización de Apple.
+
+Si macOS bloquea la apertura, hay una opción que no requiere cambios de seguridad. Descomprime el ZIP del proyecto editable, abre Godot 4.8, selecciona Importar, elige malecon/project.godot, abre el proyecto y espera la importación inicial. Pulsa el botón de reproducir arriba a la derecha o F5 (fn + F5 en algunos teclados Mac).
+
+EL VIAJE
+
+El niño del asiento trasero eres tú a los ocho años. Una voz que conoces intenta guiarte por radio. Hay cinco vueltas al Malecón y tres señales en cada vuelta. El coche sigue la carretera por sí solo.
+
+Cada vez que suene la radio y aparezca una consigna, fíjate en la escena. Si se cumple la condición, toca Espacio una vez antes de que se acabe la barra dorada. Si no se cumple, sigue conduciendo sin dar luces hasta que la barra se agote. Puedes frenar para observar. Los tres puntos junto a la vuelta muestran el progreso. Un fallo solo reinicia la vuelta actual.
+
+En el menú pulsa Enter para el viaje completo de unos diez minutos. Pulsa T para una prueba de unos dos minutos con las mismas quince señales y menos escenas de diálogo. Los tiempos se calculan sin acelerar, sin frenar y sin errores.
+
+CONTROLES
+
+Espacio o clic izquierdo     Cambio de luces
+W / S o flechas arriba/abajo Acelerar / frenar
+A / D o flechas izq./der.    Desplazarte dentro de la calzada
+Ratón o trackpad             Girar un poco la vista
+R o clic derecho sostenido   Acercarte al retrovisor
+L                            Limpiaparabrisas manual
+H                            Claxon
+Esc                          Pausa y controles
+Q durante la pausa           Volver al menú
+V                            Ocultar indicadores sin perder avisos
+F                            Pantalla completa
+M                            Activar o silenciar el sonido
+Enter tras un error          Reintentar enseguida
+
+La radio del padre usa efectos de sintonía y subtítulos. Esta versión no incluye voces grabadas. Hay destellos breves y cambios de iluminación.
+
+CRÉDITOS
+
+Creado con Godot Engine 4.8. Avisos del motor y dependencias en Godot.txt. Tipografías Bebas Neue, Inter y DM Mono distribuidas con sus licencias OFL. Efectos sonoros originales. Arte creado para este prototipo a partir del concepto de la cabina. La carretera es un escenario ficticio inspirado en el Malecón.
