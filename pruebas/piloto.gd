@@ -13,6 +13,8 @@ var perfil := "prudente"
 ## En la bifurcación final: "rojo" sigue al coche, "portal" toma el paso junto al portal.
 var camino := "rojo"
 var crucero := 13.2
+## false: nunca pulsa L (para comprobar que las escobillas automáticas no cuentan).
+var usa_limpiador := true
 var _luces := 0.0
 var _claxon := 0.0
 var _toques := 0
@@ -98,7 +100,7 @@ func mandos(v, dt: float) -> Dictionary:
 	if ola_d > -2.0 and ola_d < 110.0 and v.ola.t < 0.5:
 		meta = minf(meta, 6.4)
 	# Cristal tapado por el agua: limpiar.
-	if v.cristal_cubierto() > 0.25 and _limpio <= 0.0:
+	if usa_limpiador and v.cristal_cubierto() > 0.25 and _limpio <= 0.0:
 		m.limpiar = true
 		_limpio = 1.2
 	# El asiento de atrás vacío en el espejo: mirar y parar hasta que vuelva.

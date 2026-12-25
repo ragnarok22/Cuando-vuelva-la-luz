@@ -70,6 +70,8 @@ var bloqueo_luces := 0.0
 var lluvia := 0.55
 var salpicadura := 0.0
 var limpiador := 9.0
+## Segundos desde la última vez que el jugador limpió con L (las automáticas no cuentan).
+var limpieza := 99.0
 var limpiador_auto := 0.0
 var mirando := false
 var claxon := 0.0
@@ -91,6 +93,7 @@ var _contactos := {}
 var _control := {}
 var _anterior_rueda := []
 var _en_charco := [false, false, false, false]
+var _frenando := false
 
 
 func longitud() -> float:
@@ -186,6 +189,7 @@ func paso(dt: float, mandos: Dictionary) -> void:
 	claxon = maxf(0.0, claxon - dt)
 	ola.t += dt
 	limpiador += dt
+	limpieza += dt
 	if estado == Estado.PORTADA:
 		return
 	if estado == Estado.FIN:
@@ -208,6 +212,7 @@ func paso(dt: float, mandos: Dictionary) -> void:
 			return
 	_mandos(mandos)
 	_mover(dt, mandos)
+	_frenazo()
 	_agua_y_baches()
 	_trafico(dt)
 	_cristal(dt)
@@ -235,6 +240,7 @@ func _mandos(m: Dictionary) -> void:
 		momentos.claxon(self)
 	if m.get("limpiar", false) and limpiador > 1.0:
 		limpiar()
+		limpieza = 0.0
 
 
 func limpiar() -> void:
@@ -258,6 +264,15 @@ func _mover(dt: float, m: Dictionary) -> void:
 		_contactos[clave] -= dt
 		if _contactos[clave] < -1.5:
 			_contactos.erase(clave)
+
+
+## Frenazo fuerte: las gomas chillan en el asfalto mojado, una vez por frenada.
+func _frenazo() -> void:
+	if not _frenando and coche.freno > 0.75 and coche.v > 5.0 and coche.acel_long < -4.5:
+		_frenando = true
+		emitir("frenazo", clampf(coche.v / 14.0, 0.35, 1.0))
+	elif _frenando and (coche.freno < 0.3 or coche.v < 0.5):
+		_frenando = false
 
 
 ## Cuerpos sólidos que el Chevrolet puede tocar.

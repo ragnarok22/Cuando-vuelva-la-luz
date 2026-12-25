@@ -75,8 +75,8 @@ func portada() -> void:
     texto("LA LUZ",94,443,179,ORO,TITULO)
     texto("El niño del retrovisor eres tú a los ocho años.",102,514,24)
     texto("Maneja tú. La calle, el espejo y los otros carros te dirán qué hacer.",102,552,23,GRIS)
-    boton(CARRETERA,"ENTER","Arrancar","~ 10 MIN",true)
-    boton(CORTO,"T","Prueba corta","~ 2 MIN",false)
+    boton(CARRETERA,"ENTER","Arrancar","9-10 MIN",true)
+    boton(CORTO,"T","Prueba corta","2-3 MIN",false)
     pie()
 
 func menu_pausa() -> void:

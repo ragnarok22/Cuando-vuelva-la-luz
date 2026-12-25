@@ -566,7 +566,7 @@ func _despejada(v, m: Dictionary, dt: float) -> void:
 			m.desde_t = 0.0
 		Fase.AVISO:
 			m.desde_t += dt
-			if v.limpiador < 0.2:
+			if v.limpieza < 0.2:
 				m.limpio = true
 			if m.desde_t > 3.0 and not m.limpio and v.ayuda_t <= 0.0:
 				v.avisar("L  ·  LIMPIAR EL CRISTAL", 2.4)
@@ -575,7 +575,7 @@ func _despejada(v, m: Dictionary, dt: float) -> void:
 				if v.coche.lateral() < 3.0:
 					v.linea("NIÑO", FRASES.despejada_ayuda, 3.4)
 		Fase.OPORTUNIDAD:
-			if v.limpiador < 0.2:
+			if v.limpieza < 0.2:
 				m.limpio = true
 			if v.coche.agua_izq + v.coche.agua_der > 0.0:
 				m.mojado += dt

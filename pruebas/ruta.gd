@@ -36,14 +36,17 @@ func correr(v: Viaje, segundos: float, m: Dictionary) -> void:
 
 
 ## Carro suelto en línea recta, sin calle ni choques.
+## Se construye igual que en el juego: sin argumentos lee datos/conduccion.tres.
 func carro() -> Vehiculo:
-	var c := Vehiculo.new(load("res://datos/conduccion.tres"))
+	var c := Vehiculo.new()
 	c.colocar(0.0, 0.0, 0.0)
 	return c
 
 
 func probar_vehiculo() -> void:
 	var c := carro()
+	comprobar(c.a.resource_path == "res://datos/conduccion.tres", "los parámetros salen del recurso")
+	comprobar(nuevo().coche.a.resource_path == "res://datos/conduccion.tres", "el viaje usa el mismo recurso")
 	var t := 0.0
 	while c.kmh() < 40.0 and t < 20.0:
 		c.paso(DT, 1.0, 0.0, 0.0)
@@ -109,6 +112,26 @@ func probar_vehiculo() -> void:
 	for i in 60 * 60:
 		c.paso(DT, 0.0, 0.0, 0.0)
 	comprobar(c.v == 0.0, "rodando sin gas termina parado")
+
+
+## Con los ojos cerrados: arrancar, frenar fuerte y pisar un charco suenan distinto.
+func probar_frenazo() -> void:
+	var nombres := {}
+	for accion in ["frena", "rueda"]:
+		var v := nuevo()
+		v.rojo.colocar(300.0, Trazado.CARRIL_CENTRO, 10.8, 10.8)
+		v.momentos.ambiente.rojo_sale = true
+		v.coche.v = 11.0
+		v.coche.marcha = 2
+		var oidos := []
+		for i in 150:
+			v.paso(DT, mandos(0.0, 1.0 if accion == "frena" else 0.0))
+			for s in v.salidas:
+				oidos.append(s.nombre)
+			v.salidas.clear()
+		nombres[accion] = oidos
+	comprobar(nombres.frena.count("frenazo") == 1, "frenar fuerte suena una vez (%d)" % nombres.frena.count("frenazo"))
+	comprobar(not nombres.rueda.has("frenazo"), "soltar el gas no suena a frenazo")
 
 
 func probar_reposo() -> void:
@@ -369,6 +392,23 @@ func probar_rutas() -> void:
 	comprobar(v.estado != Viaje.Estado.FIN or t.errores > 0, "temerario no gana gratis")
 
 
+func probar_sin_limpiar() -> void:
+	var v := Viaje.new()
+	v.iniciar(true)
+	var p := Piloto.new("prudente")
+	p.usa_limpiador = false
+	while v.estado != Viaje.Estado.FIN and v.reloj < 400.0:
+		v.paso(DT, p.mandos(v, DT))
+		v.salidas.clear()
+		v.impulsos.clear()
+	var despejada := ""
+	for h in v.momentos.historial:
+		if h.id == "despejada":
+			despejada = h.resultado
+	comprobar(v.estado == Viaje.Estado.FIN, "sin limpiar también se puede terminar")
+	comprobar(despejada != "" and despejada != "bien", "las escobillas automáticas no resuelven el momento del cristal (%s)" % despejada)
+
+
 func probar_semilla() -> void:
 	var a := probar_ruta(true, "prudente", "rojo")
 	var b := probar_ruta(true, "prudente", "rojo")
@@ -378,6 +418,7 @@ func probar_semilla() -> void:
 func _initialize() -> void:
 	probar_vehiculo()
 	probar_reposo()
+	probar_frenazo()
 	probar_solo_w()
 	probar_continuidad()
 	probar_bache()
@@ -385,6 +426,7 @@ func _initialize() -> void:
 	probar_cabeza()
 	probar_ritmos()
 	probar_rutas()
+	probar_sin_limpiar()
 	probar_semilla()
 	print("Comprobaciones: ", pruebas, ", fallos: ", fallos)
 	quit(1 if fallos else 0)

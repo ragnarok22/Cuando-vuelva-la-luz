@@ -35,7 +35,8 @@ const EVENTOS := {
 	"ausencia": [preload("res://audio/sombra.ogg"), 0.5, "Master", 0.8, 0.8, 2.4],
 	"final": [preload("res://audio/final.ogg"), 0.73, "Master", 1.0, 1.0, 0.0],
 	"motor": [preload("res://audio/motor.ogg"), 0.49, "Master", 1.0, 1.0, 0.0],
-	"limpia": [preload("res://audio/limpia.ogg"), 0.22, "Master", 0.97, 1.03, 0.0]
+	"limpia": [preload("res://audio/limpia.ogg"), 0.22, "Master", 0.97, 1.03, 0.0],
+	"frenazo": [preload("res://audio/asfalto.ogg"), 0.5, "Master", 1.55, 1.7, 0.8]
 }
 
 ## Señales del viaje que suenan con otro nombre.
@@ -53,6 +54,7 @@ var _rpm := 720.0
 var _carga := 0.0
 var _rodar := 0.0
 var _agua := 0.0
+var _freno := 0.0
 var _marcha := 0.0
 var _corte := 0.0
 var _fondo := 0.0
@@ -76,6 +78,11 @@ func _ready() -> void:
 		var pista := _crear(nombre, FONDOS[nombre], true, bus)
 		if con_salida:
 			pista.play()
+	# Siseo de las gomas al frenar sobre mojado: otra lectura del asfalto, más aguda.
+	var siseo := _crear("siseo", FONDOS["asfalto"], true, "Master")
+	siseo.pitch_scale = 1.45
+	if con_salida:
+		siseo.play()
 	for nombre in EVENTOS:
 		var datos: Array = EVENTOS[nombre]
 		_crear(nombre, datos[0], false, datos[2])
@@ -133,6 +140,8 @@ func conducir(coche, activo: bool, dt: float) -> void:
 	_corte = 1.0 if coche.cambio > 0.0 else maxf(0.0, _corte - paso * 5.0)
 	_rodar = lerpf(_rodar, clampf(coche.v / 18.0, 0.0, 1.0), 1.0 - exp(-6.0 * paso))
 	_agua = lerpf(_agua, clampf(maxf(coche.agua_izq, coche.agua_der), 0.0, 1.0), 1.0 - exp(-8.0 * paso))
+	var frenando: float = coche.freno * clampf(coche.v / 6.0, 0.0, 1.0) if activo else 0.0
+	_freno = lerpf(_freno, frenando, 1.0 - exp(-12.0 * paso))
 	_lateral.pan = lerpf(_lateral.pan, 0.0, 1.0 - exp(-1.5 * paso))
 
 
@@ -169,6 +178,7 @@ func actualizar(salpicadura: float, oscuridad: float, activo: bool, delta: float
 	_nivel("bloque", empuje * (1.0 - 0.55 * _corte) * traccion)
 	# Rodar mojado: más siseo con agua bajo las ruedas.
 	_nivel("asfalto", (0.2 * sqrt(_rodar) + 0.12 * _agua * sqrt(_rodar)) * traccion)
+	_nivel("siseo", 0.3 * _freno * sqrt(_rodar) * traccion)
 	_nivel("cristal", (0.16 + 0.07 * _rodar + 0.1 * _salpicadura) * ambiente)
 	_nivel("rompiente", (0.2 + 0.1 * _sombra) * ambiente)
 	_nivel("sombra", 0.27 * _sombra * ambiente)
