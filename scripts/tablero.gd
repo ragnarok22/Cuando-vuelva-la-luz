@@ -15,6 +15,7 @@ const SONIDO := Rect2(1325,818,223,53)
 var viaje: Viaje
 var pausa := false
 var mudo := false
+var reducido := false
 var oculto := false
 var pulso := 0.
 var noche := 0.
@@ -73,7 +74,7 @@ func portada() -> void:
     texto("CUANDO VUELVA",96,296,138,MARFIL,TITULO)
     texto("LA LUZ",94,443,179,ORO,TITULO)
     texto("El niño del retrovisor eres tú a los ocho años.",102,514,24)
-    texto("Sigue las señales de la radio para volver a casa.",102,552,23,GRIS)
+    texto("Maneja tú. La calle, el espejo y los otros carros te dirán qué hacer.",102,552,23,GRIS)
     boton(CARRETERA,"ENTER","Arrancar","~ 10 MIN",true)
     boton(CORTO,"T","Prueba corta","~ 2 MIN",false)
     pie()
@@ -82,8 +83,8 @@ func menu_pausa() -> void:
     fondo_menu()
     texto("VUELTA  %02d / 05     ·     %s"%[viaje.vuelta+1,viaje.crono()],101,114,20,ORO,MONO)
     texto("Pausa",98,230,110,MARFIL,TITULO)
-    var teclas := ["ESPACIO","W  /  S","A  /  D","RATÓN","R","L  /  H","V"]
-    var info := ["Cambio de luces","Acelerar / frenar","Moverse en la calzada","Girar la vista","Acercarse al retrovisor","Limpiaparabrisas / claxon","Ocultar indicadores"]
+    var teclas := ["W  /  S","A  /  D","ESPACIO","R","L  /  H","RATÓN","V  /  N"]
+    var info := ["Acelerar / frenar (S no da marcha atrás)","Girar el volante","Cambio de luces","Mirar por el retrovisor","Limpiaparabrisas / claxon","Mover la cabeza","Indicadores / movimiento reducido: "+("sí" if reducido else "no")]
     for i in teclas.size():
         texto(teclas[i],104,291+i*41,19,ORO,MONO)
         texto(info[i],262,291+i*41,21,MARFIL)
@@ -95,27 +96,28 @@ func status() -> void:
     draw_texture_rect(sombra,Rect2(0,681,1600,219),false,Color(1.,1.,1.,.65))
     texto("VUELTA   %02d / 05"%(viaje.vuelta+1),52,835,18,ORO,MONO)
     texto(viaje.TITULOS[viaje.vuelta],51,867,23,MARFIL)
+    var hechos := []
+    for h in viaje.momentos.historial:
+        if h.vuelta==viaje.vuelta: hechos.append(h.resultado)
     for j in 3:
         var c:=Color("#728285")
-        if viaje.marcas[j]: c=AGUA
-        elif viaje.activa and viaje.pista==j: c=ORO
+        if j<hechos.size(): c=AGUA if hechos[j]=="bien" else ORO
         draw_circle(Vector2(247.+j*23,828),5.,c)
-    var info:="%03d m   /   %03d m"%[int(viaje.metros),int(viaje.longitud())]
-    texto(info,1548,836,18,MARFIL,MONO,2)
-    texto("%02d km/h    %s"%[int(round(viaje.velocidad*3.6)),viaje.crono()],1548,865,17,GRIS,MONO,2)
+    texto("%02d km/h    %s"%[int(round(viaje.coche.kmh())),viaje.crono()],1548,865,17,GRIS,MONO,2)
     draw_rect(Rect2(0,897,1600,3),Color("#233438"))
     draw_rect(Rect2(0,897,1600.*viaje.fraccion(),3),ORO)
     if mudo: texto("SIN AUDIO",1548,64,16,ORO,MONO,2)
 
-func senal() -> void:
-    var opacidad:=.82+.18*sin(pulso*6.)
-    var panel:=Rect2(396,735,808,140)
-    draw_rect(panel,Color("#091218ea"))
-    draw_rect(Rect2(396,735,808.,3),Color("#674d37"))
-    draw_rect(Rect2(396,735,808.*viaje.ventana,3),ORO)
-    centro("630 AM   /   SEÑAL  %d DE 3"%(viaje.pista+1),772,18,Color(ORO,opacidad),MONO)
-    centro("Da luces solo si "+viaje.REGLAS[viaje.tema()]+".",814,27,MARFIL,TEXTO)
-    centro("ESPACIO   ·   DAR LUCES       /       SI NO, ESPERA",852,17,GRIS,MONO)
+func subtitulos() -> void:
+    if viaje.duracion_texto>0.:
+        var alfa:=clampf(viaje.duracion_texto*2.,0.,1.)
+        draw_texture_rect(sombra,Rect2(0,665,1600,235),false,Color(1,1,1,.82*alfa))
+        centro(viaje.emisor,763,17,Color(ORO,alfa),MONO)
+        centro("«"+viaje.narracion+"»",806,23,Color(MARFIL,alfa))
+    if viaje.ayuda_t>0.:
+        var alfa:=clampf(viaje.ayuda_t*2.,0.,1.)
+        var y:=716. if viaje.duracion_texto>0. else 846.
+        centro(viaje.ayuda,y,19,Color(AGUA,alfa),MONO if viaje.ayuda.contains("·") else TEXTO)
 
 func _draw() -> void:
     if viaje==null: return
@@ -129,24 +131,15 @@ func _draw() -> void:
     match viaje.estado:
         Viaje.Estado.RUTA:
             if not oculto: status()
-            if viaje.activa: senal()
-            elif viaje.duracion_texto>0.:
-                draw_texture_rect(sombra,Rect2(0,665,1600,235),false,Color(1,1,1,.82))
-                centro(viaje.emisor,763,17,ORO,MONO)
-                centro("«"+viaje.narracion+"»",806,23,MARFIL)
-            elif viaje.ttl>0.:
-                centro(viaje.ultimo_aviso,841,23,AGUA)
-            elif viaje.vuelta==0 and viaje.fraccion()<.118:
-                centro("ESPACIO   ·   LUCES        R   ·   RETROVISOR        ESC   ·   CONTROLES",854,16,GRIS,MONO)
-        Viaje.Estado.ERROR:
-            draw_rect(Rect2(0,0,1600,900),Color(.018,.005,.006,.76))
-            centro("VUELTA   %02d  /  05"%(viaje.vuelta+1),329,20,ORO,MONO)
-            centro("Otra vez la misma curva",454,92,MARFIL,TITULO)
-            centro(viaje.motivo,521,27,MARFIL)
-            centro("ENTER   ·   REPETIR AHORA",612,18,ORO,MONO)
+            subtitulos()
+        Viaje.Estado.RECUPERA:
+            var k:=sin(PI*clampf(viaje.tiempo_estado/Viaje.RECUPERACION,0.,1.))
+            centro("Otra vez la misma curva",454,72,Color(MARFIL,k),TITULO)
+            centro(viaje.motivo.replace(" Otra vez la misma curva.",""),510,23,Color(GRIS,k))
         Viaje.Estado.CRUCE:
-            centro("VUELTA   %02d  /  05"%(viaje.vuelta+2),409,20,ORO,MONO)
-            centro(viaje.TITULOS[viaje.vuelta+1],507,78,MARFIL,TITULO)
+            var k:=noche
+            centro("VUELTA   %02d  /  05"%(viaje.vuelta+2),409,20,Color(ORO,k),MONO)
+            centro(viaje.TITULOS[mini(viaje.vuelta+1,4)],507,78,Color(MARFIL,k),TITULO)
         Viaje.Estado.FIN:
             fondo_menu()
             texto("LA HABANA    /    "+viaje.crono()+" DE VIAJE",103,167,19,ORO,MONO)
@@ -154,7 +147,7 @@ func _draw() -> void:
             texto("«"+viaje.narracion+"»",103,411,25,MARFIL)
             texto("Por primera vez en veinticinco años, oyes a tu padre",103,471,21,GRIS)
             texto("cerrar la puerta del carro frente a tu casa.",103,505,21,GRIS)
-            texto("5 VUELTAS    /    15 SEÑALES    /    %d ERRORES"%viaje.errores,102,576,17,AGUA,MONO)
+            texto("5 VUELTAS    /    15 MOMENTOS    /    %d REPETICIONES"%viaje.errores,102,576,17,AGUA,MONO)
             boton(CARRETERA,"ENTER","Otra carrera","",true)
             boton(CORTO,"ESC","Volver al menú","",false)
             pie()

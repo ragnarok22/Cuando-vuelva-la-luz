@@ -1,5 +1,5 @@
 CUANDO VUELVA LA LUZ
-La Habana, 02:37 a. m.    /    Prototipo 0.1.0
+La Habana, 02:37 a. m.    /    Versión jugable 0.2.0
 
 CÓMO EMPEZAR
 
@@ -9,29 +9,34 @@ Si macOS bloquea la apertura, hay una opción que no requiere cambios de segurid
 
 EL VIAJE
 
-El niño del asiento trasero eres tú a los ocho años. Una voz que conoces intenta guiarte por radio. Hay cinco vueltas al Malecón y tres señales en cada vuelta. El coche sigue la carretera por sí solo.
+El niño del asiento trasero eres tú a los ocho años. Tu padre te guía por la radio. Son cinco vueltas al Malecón y cada vuelta trae tres momentos. Esta vez manejas tú: el carro está parado hasta que pisas W, y la curva no se toma sola.
 
-Cada vez que suene la radio y aparezca una consigna, fíjate en la escena. Si se cumple la condición, toca Espacio una vez antes de que se acabe la barra dorada. Si no se cumple, sigue conduciendo sin dar luces hasta que la barra se agote. Puedes frenar para observar. Los tres puntos junto a la vuelta muestran el progreso. Un fallo solo reinicia la vuelta actual.
+Nadie te dirá la respuesta. Mira la calle: baches y charcos que brillan con los faros, el carro rojo que frena o te hace luces, el cine que se enciende en el apagón, las olas que saltan el muro, el retrovisor. Responde con los mandos de siempre: frenar, esquivar, cambiar de carril, dar luces, limpiar el cristal, mirar el espejo, tocar el claxon o parar. Un error pequeño cuesta poco. Si chocas fuerte, vuelves a un punto seguro de la misma vuelta. Si te quedas quieto, aparece una pista discreta.
 
-En el menú pulsa Enter para el viaje completo de unos diez minutos. Pulsa T para una prueba de unos dos minutos con las mismas quince señales y menos escenas de diálogo. Los tiempos se calculan sin acelerar, sin frenar y sin errores.
+En el menú, Enter inicia el viaje completo, de unos nueve o diez minutos a ritmo tranquilo. T inicia la prueba corta, de unos dos minutos y medio, con los mismos quince momentos, tramos más cortos y menos diálogo.
+
+PRIMER MINUTO
+
+Pisa W y escucha el motor. Hay un bache junto a un charco iluminado: esquívalo con A/D o frena antes de pisarlo. El carro rojo arranca y frena delante de ti, así que guarda distancia o cámbiate de carril si está libre. En la curva, corrige el volante. Cuando una ola golpee el muro, limpia el cristal con L. Si las cuadras se apagan y aparece un cine, entra despacio por el carril de los portales.
 
 CONTROLES
 
+W / S o flechas arriba/abajo Acelerar / frenar (S no da marcha atrás)
+A / D o flechas izq./der.    Girar el volante
 Espacio o clic izquierdo     Cambio de luces
-W / S o flechas arriba/abajo Acelerar / frenar
-A / D o flechas izq./der.    Desplazarte dentro de la calzada
-Ratón o trackpad             Girar un poco la vista
 R o clic derecho sostenido   Acercarte al retrovisor
-L                            Limpiaparabrisas manual
+L                            Limpiaparabrisas
 H                            Claxon
+Ratón o trackpad             Mover la cabeza (no cambia el rumbo)
 Esc                          Pausa y controles
 Q durante la pausa           Volver al menú
-V                            Ocultar indicadores sin perder avisos
+V                            Ocultar indicadores
+N                            Movimiento reducido
 F                            Pantalla completa
 M                            Activar o silenciar el sonido
-Enter tras un error          Reintentar enseguida
+Enter al final               Repetir el viaje
 
-Las seis frases del padre se oyen por la radio y tienen subtítulos. Hay destellos breves y cambios de iluminación.
+Las seis frases del padre se oyen por la radio y tienen subtítulos. Hay destellos breves, cambios de iluminación y movimiento de cámara; N lo reduce.
 
 CRÉDITOS
 
