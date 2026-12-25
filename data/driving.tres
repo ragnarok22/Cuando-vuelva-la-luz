@@ -1,0 +1,9 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/driving_settings.gd" id="1_e1kxy"]
+
+[resource]
+script = ExtResource("1_e1kxy")
+thrust = PackedFloat32Array(2.5, 1.8, 1.3)
+upshift_speeds = PackedFloat32Array(6.4, 11.6)
+gear_ratios = PackedFloat32Array(286, 165, 98)

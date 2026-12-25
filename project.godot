@@ -4,9 +4,9 @@ config_version=5
 [application]
 config/name="Cuando vuelva la luz"
 config/version="0.2.0"
-run/main_scene="res://malecon.tscn"
+run/main_scene="res://waterfront.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
-config/icon="res://arte/icono.svg"
+config/icon="res://art/icon.svg"
 boot_splash/show_image=false
 boot_splash/bg_color=Color(0.012, 0.022, 0.035, 1)
 run/max_fps=90

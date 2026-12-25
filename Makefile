@@ -1,52 +1,56 @@
-# Cuando vuelva la luz · tareas locales (Godot 4.8).
+# Cuando vuelva la luz · local development tasks (Godot 4.8).
 GODOT ?= godot
 T ?= timeout 900
 GDTOOLKIT ?= uvx --from gdtoolkit==4.8.0
-GD_DIRS := scripts pruebas herramientas
+GD_DIRS := scripts tests tools
 
 .PHONY: help run format lint typecheck
-.PHONY: pruebas importar ruta cabina ritmo capas exportar
+.PHONY: test import simulation integration frame-rate layers export
 
-pruebas: importar ruta cabina ritmo ## Importa y ejecuta las tres pruebas (por defecto)
+test: import simulation integration frame-rate ## Import assets and run all three tests (default)
 
-help: ## Muestra esta ayuda
-	@echo 'Uso: make <tarea>'
-	@awk -F ':.*## ' '/^[a-z]+:.*## / {printf "  %-12s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+help: ## Show this help
+	@echo 'Usage: make <target>'
+	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  %-12s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
-run: importar ## Ejecuta el juego
+run: import ## Launch the game
 	$(GODOT) --path .
 
-format: ## Formatea los archivos GDScript con gdformat
+format: ## Format GDScript files with gdformat
 	$(GDTOOLKIT) gdformat $(GD_DIRS)
 
-lint: ## Revisa los archivos GDScript con gdlint
+lint: ## Lint GDScript files with gdlint
 	$(GDTOOLKIT) gdlint $(GD_DIRS)
 
-# Godot 4.8 puede devolver 0 aunque --check-only informe de un error de tipos.
+# Godot 4.8 can return 0 even when --check-only reports a type error.
 typecheck: SHELL := /bin/bash
-typecheck: importar ## Comprueba la sintaxis y los tipos con Godot
+typecheck: import ## Check syntax and types with Godot
 	@set -o pipefail; \
 	find $(GD_DIRS) -type f -name '*.gd' | while IFS= read -r script; do \
 		$(T) $(GODOT) --headless --no-header --path . --check-only --script "res://$$script" 2>&1 || exit 1; \
-	done | awk '{print} /ERROR:/ {fallo = 1} END {exit fallo}'
+	done | awk '{print} /ERROR:/ {failed = 1} END {exit failed}'
 
-importar: ## Importa los recursos del proyecto
+import: ## Import project assets
 	$(T) $(GODOT) --headless --path . --import
 
-ruta: ## Prueba la simulación
-	$(T) $(GODOT) --headless --path . --script res://pruebas/ruta.gd
+simulation: ## Test the driving simulation and story events
+	$(T) $(GODOT) --headless --path . --script res://tests/simulation.gd
 
-cabina: ## Prueba la integración con la escena
-	$(T) $(GODOT) --headless --path . --script res://pruebas/cabina.gd
+integration: ## Test the game scene and controls
+	$(T) $(GODOT) --headless --path . --script res://tests/integration.gd
 
-ritmo: ## Compara la conducción a 30, 60 y 120 FPS
-	@for f in 30 60 120; do $(T) $(GODOT) --headless --path . --fixed-fps $$f --script res://pruebas/ritmo.gd 2>/dev/null | grep RITMO | sed 's/fps=[0-9]* //' ; done | uniq | awk 'END { if (NR != 1) { print "FALLO: la posición cambia con los FPS"; exit 1 } else print "Ritmo: igual a 30, 60 y 120 FPS" }'
+frame-rate: ## Compare driving at 30, 60 and 120 FPS
+	@for fps in 30 60 120; do \
+		$(T) $(GODOT) --headless --path . --fixed-fps $$fps --script res://tests/frame_rate.gd; \
+	done | awk '/^FRAME_RATE / {sub(/fps=[0-9]+ /, ""); results[$$0]++; runs++} \
+		END {if (runs != 3 || results[$$0] != 3) {print "FAIL: missing or inconsistent frame rate results"; exit 1} \
+		print "Driving matches at 30, 60 and 120 FPS"}'
 
-capas: ## Regenera arte/capas/ a partir de arte/cabina.png
-	$(T) $(GODOT) --headless --path . --script res://herramientas/capas.gd
+layers: ## Rebuild art/layers/ from art/cockpit.png
+	$(T) $(GODOT) --headless --path . --script res://tools/extract_layers.gd
 	$(T) $(GODOT) --headless --path . --import
 
-# Necesita las plantillas de exportación macOS de Godot 4.8 instaladas.
-exportar: ## Exporta la aplicación para macOS
+# Requires the Godot 4.8 macOS export templates.
+export: ## Export the macOS application
 	mkdir -p "build/0.2.0"
 	$(T) $(GODOT) --headless --path . --export-release macOS "build/0.2.0/Cuando vuelva la luz.app"

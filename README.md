@@ -17,16 +17,21 @@ La simulación está separada de la representación. Todo lo que decide el juego
 - `scripts/choques.gd` resuelve los contactos con el muro, el bordillo, los carros y la isleta mediante rectángulos orientados y subpasos de 0,3 m como máximo. Un roce cuesta velocidad. Un golpe fuerte de frente devuelve el carro a un punto seguro. Cada contacto cuenta una sola vez.
 - `scripts/trafico.gd` maneja el carro rojo y los Lada: velocidad propia, distancia, pilotos de freno, cambios de carril y señales de luces.
 - `scripts/viaje.gd` dirige el viaje: estados, cinco vueltas, baches, charcos, olas, cristal, puntos de control y sonidos que la escena debe reproducir. Es determinista con semilla.
-- `scripts/momentos.gd` contiene los quince momentos (tres por vuelta). Cada uno pasa por aviso, oportunidad, resolución y recuperación, con una pista, una acción con los controles de siempre, una consecuencia visible y una salida si fallas.
+- `scripts/momentos.gd` contiene los quince momentos de la historia (tres por vuelta). Nadie dice qué tecla pulsar: lo que haces o dejas de hacer queda en el historial y el niño lo comenta. Solo chocar o pasarse de la casa devuelve al punto de control.
+- `scripts/anomalias.gd` decide si una vuelta trae algo raro y qué es:
+  - **De fuera:** cielo rojo, farolas que se apagan alrededor del carro, el carro de papá estacionado y vacío, la lluvia que para, la aguja clavada.
+  - **Del espejo:** el niño mirándote fijo, o el asiento vacío. Solo cambian mientras no miras.
+
+  Lo raro se avisa con un cambio de luces; si el asiento queda vacío, hay que parar. Si no viste algo, o hiciste luces sin motivo, la misma vuelta empieza otra vez. La primera vuelta siempre va limpia. Tras dos fallos seguidos, la siguiente sale limpia para no atascarse.
 - `scripts/costa.gd` construye la calle, las fachadas, los carros 3D (el rojo usa la textura trasera original), la parada de guagua, la bicicleta y la isleta. Coloca la cámara en el ojo del conductor sobre el carro. Los faros siguen al carro, no a la cabeza.
 - `scripts/cabina.gd` compone la cabina en capas a partir de `arte/cabina.png`: tablero fijo, aro y cubo que giran sobre su eje en el plano del volante, y brazos que se doblan desde el borde del cuadro. También el retrovisor, las escobillas y la aguja calibrada con los rótulos pintados. `herramientas/capas.gd` regenera las capas en `arte/capas/` (`make capas`). El original no se modifica.
 - `scripts/nino.gd` da vida al niño del retrovisor a paso fijo y con semilla:
   - inercia del cuerpo y de la cabeza en curvas, frenadas y baches;
-  - respiración y desasosiego en el asiento, parpadeo;
-  - una mirada que busca la ola, el cine iluminado o la casa, y que te sostiene cuando lo miras con R;
-  - más miedo en el apagón, y la boca cuando habla.
+  - respiración, parpadeos y cambios de postura en el asiento;
+  - los ojos buscan la radio, la ola, el cine iluminado o la casa antes de que gire la cabeza. Si mantienes R, se acerca y te devuelve la mirada;
+  - sobresaltos y miedo en el apagón. Al hablar, las vocales y las pausas de sus subtítulos guían el movimiento de la boca.
 
-  La cabina lo dibuja como una malla deformable sobre el asiento vacío (`arte/vacio.png`), con ojos, párpados y boca en el shader.
+  La cabina proyecta la ilustración sobre una malla con relieve para que la nariz, las mejillas y las orejas giren a distinta profundidad. `shaders/rostro.gdshaderinc` anima los ojos, párpados, cejas, labios y mentón en las coordenadas del recorte original.
 - `shaders/cristal.gdshader` acumula el agua de la lluvia y las salpicaduras. Cada escobilla seca solo el arco que barre, y la humedad vuelve poco a poco.
 - `scripts/sonido.gd` reutiliza los Ogg del proyecto. El motor sigue las rpm y la carga, con cortes al cambiar de marcha y retención. Rodadura mojada, chapoteo, bache, roce y golpe suenan distintos. El mar suena a la izquierda y los portales a la derecha. Un limitador evita saturar, y el fondo baja mientras habla la radio. La carpeta [voz](voz/LEEME.txt) contiene las seis intervenciones del padre. El juego se puede terminar aunque falten.
 - `scripts/juego.gd` conecta la simulación, los controles (InputMap registrado en código), los resortes de la carrocería, el sonido y los gráficos. La interfaz se dibuja en `scripts/tablero.gd`.
