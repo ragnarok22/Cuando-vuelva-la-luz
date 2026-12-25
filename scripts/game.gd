@@ -10,7 +10,6 @@ const HUD := preload("res://scripts/hud.gd")
 const Sound := preload("res://scripts/sound.gd")
 const Road := preload("res://scripts/road.gd")
 const Child := preload("res://scripts/child.gd")
-const Anomalies := preload("res://scripts/anomalies.gd")
 const VOICE_CLIPS := ["one", "two", "three", "four", "five", "arrival"]
 const ACTIONS := {
 	"accelerate": [["physical", KEY_W], ["physical", KEY_UP]],
@@ -336,6 +335,7 @@ func _snapshot() -> Dictionary:
 		"child_mouth": child.mouth,
 		"child_nod": child.nod,
 		"child_brows": child.brows,
+		"child_soften": child.soften,
 		"child_rounding": child.rounding,
 		"child_fear": child.fear,
 	}
@@ -360,7 +360,6 @@ func _process(delta: float) -> void:
 			if voice_delay < 0.0:
 				_play_voice(voice_index)
 		_render_frame(Engine.get_physics_interpolation_fraction())
-	sound.rain = game.rain / Anomalies.RAIN
 	sound.update_mix(game.splash, 1.0 - game.power, dt, voice_player.playing)
 	ui.hud_hidden = hud_hidden
 	ui.queue_redraw()

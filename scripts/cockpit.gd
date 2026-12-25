@@ -15,12 +15,7 @@ const MAX_WHEEL_TURN := deg_to_rad(26.0)
 const LEFT_ARM := [Rect2(0, 540, 460, 401), Vector2(40, 930), Vector2(300, 610)]
 const RIGHT_ARM := [Rect2(790, 600, 430, 341), Vector2(1120, 941), Vector2(930, 670)]
 const CELL_SIZE := 18.0
-## Child in the mirror: crop from tools/extract_layers.gd, neck and face.
-const CHILD_ORIGIN := Vector2(1000, 80)
-const CHILD_SIZE := Vector2(252, 186)
-const NECK := Vector2(1124, 228)
-const FACE := Vector2(1125, 170)
-const CHILD_BASE := 262.0
+const MirrorChild := preload("res://scripts/mirror_child.gd")
 ## Speedometer pivot and angles of the painted labels, clockwise from vertical
 ## in degrees. The dial skips from 30 to 50.
 const NEEDLE_PIVOT := Vector2(627.5, 918.0)
@@ -51,15 +46,12 @@ var rim: Polygon2D
 var hub: Polygon2D
 var left_hand: Polygon2D
 var right_hand: Polygon2D
-var child_material := ShaderMaterial.new()
-var child: Polygon2D
+var child := MirrorChild.new()
 var mirror := Node2D.new()
 var left_wiper: Polygon2D
 var right_wiper: Polygon2D
 var turn := 0.0
 var _arms := []
-var _child_vertices := PackedVector2Array()
-var _child_weights := PackedVector3Array()
 var _e := Transform2D.IDENTITY
 var _e_inv := Transform2D.IDENTITY
 var _wipe_time := -99.0
@@ -284,7 +276,10 @@ func _ready() -> void:
 		]
 	)
 	mirror_frame.name = "Mirror"
-	_build_child()
+	mirror.add_child(child)
+	cockpit.set_shader_parameter("child_mask", preload("res://art/layers/child_mask.png"))
+	cockpit.set_shader_parameter("portrait", child.get_texture())
+	cockpit.set_shader_parameter("portrait_size", Vector2(MirrorChild.FRAME))
 	canvas.add_child(steering_wheel)
 	hub = _make_layer(steering_wheel, "hub", Vector2.ZERO)
 	rim = _make_layer(steering_wheel, "rim", Vector2.ZERO)
@@ -313,94 +308,6 @@ func wheel_transform(angle: float) -> Transform2D:
 	var r := Transform2D(angle, Vector2.ZERO)
 	var m := _e * r * _e_inv
 	return Transform2D(0.0, WHEEL_CENTER) * m * Transform2D(0.0, -WHEEL_CENTER)
-
-
-## Depth in pixels from the plane of the ears. The face in the artwork
-## is slightly tilted, with the chin to the right.
-func _face_depth(p: Vector2) -> float:
-	var d := p - FACE
-	d.x -= d.y * 0.13
-	var skull := 50.0 * maxf(0.0, 1.0 - (d / Vector2(68, 119)).length_squared())
-	var nose := 14.0 * exp(-((d - Vector2(0, 12)) / Vector2(13, 20)).length_squared())
-	return skull + nose
-
-
-## Child mesh: head weight, body weight and depth at each vertex.
-func _build_child() -> void:
-	child_material.shader = cockpit.shader
-	child_material.set_shader_parameter("layer_index", 2)
-	var image_texture: Texture2D = load("res://art/layers/child.png")
-	child_material.set_shader_parameter("child_texture", image_texture)
-	cockpit.set_shader_parameter("child_mask", load("res://art/layers/child_mask.png"))
-	var cell := 6.0
-	var columns := int(ceil(CHILD_SIZE.x / cell))
-	var rows := int(ceil(CHILD_SIZE.y / cell))
-	var uv := PackedVector2Array()
-	for j in rows + 1:
-		for i in columns + 1:
-			var p := (
-				CHILD_ORIGIN + Vector2(minf(i * cell, CHILD_SIZE.x), minf(j * cell, CHILD_SIZE.y))
-			)
-			_child_vertices.append(p)
-			uv.append(p - CHILD_ORIGIN)
-			# The chin turns with the face while the collar follows the torso.
-			var chin := 226.0 - 31.0 * smoothstep(8.0, 65.0, absf(p.x - 1129.0))
-			var head := 1.0 - smoothstep(chin, chin + 29.0, p.y)
-			# Reduce rotation beyond the hairline to keep the mesh from folding.
-			head *= 1.0 - smoothstep(80.0, 125.0, absf(p.x - 1118.0))
-			# Anchor the torso where the mirror frame hides it.
-			var body := 1.0 - smoothstep(233.0, CHILD_BASE + 4.0, p.y)
-			_child_weights.append(Vector3(head, body, _face_depth(p)))
-	var faces := []
-	for j in rows:
-		for i in columns:
-			var a := j * (columns + 1) + i
-			faces.append(PackedInt32Array([a, a + 1, a + columns + 2, a + columns + 1]))
-	child = Polygon2D.new()
-	child.name = "Child"
-	child.polygon = _child_vertices
-	child.uv = uv
-	child.polygons = faces
-	child.texture = image_texture
-	child.material = child_material
-	child.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	mirror.add_child(child)
-
-
-## The torso breathes and sways; the head pivots at the neck.
-func _pose_child(p: Dictionary, motion_scale: float) -> void:
-	var body: Vector2 = p.child_body * motion_scale
-	var head: Vector2 = p.child_head * motion_scale
-	var tilt: float = p.child_tilt * motion_scale
-	var lean_in: float = p.child_lean_in * motion_scale
-	var breath: float = p.child_breath * motion_scale
-	var turn: float = p.child_turn * motion_scale
-	var nod: float = p.child_nod * motion_scale
-	var orientation := Basis(Vector3.UP, turn * 0.34) * Basis(Vector3.RIGHT, -nod * 0.19)
-	var rot := Transform2D(tilt, Vector2.ZERO)
-	var nape := NECK + body + head - Vector2(0, breath * 1.35)
-	var points := PackedVector2Array()
-	points.resize(_child_vertices.size())
-	for i in _child_vertices.size():
-		var b := _child_vertices[i]
-		var w := _child_weights[i]
-		# The chest rises and expands before the head finishes turning.
-		var chest := Vector2((b.x - NECK.x) * 0.012, -2.65) * breath
-		var body_point := b + (body + chest) * w.y
-		# Orthographic projection: the nose travels farther than the ears.
-		var local := b - FACE
-		var r := orientation * Vector3(local.x, local.y, w.z)
-		var face := FACE + Vector2(r.x, r.y)
-		var head_point := nape + rot * (face - NECK) * (1.0 + lean_in)
-		points[i] = body_point.lerp(head_point, w.x)
-	child.polygon = points
-	child_material.set_shader_parameter("turn", turn)
-	child_material.set_shader_parameter("gaze", p.child_gaze)
-	child_material.set_shader_parameter("eyelid", p.child_eyelid)
-	child_material.set_shader_parameter("brows", p.child_brows)
-	child_material.set_shader_parameter("fear", p.child_fear)
-	child_material.set_shader_parameter("mouth", p.child_mouth)
-	child_material.set_shader_parameter("rounding", p.child_rounding)
 
 
 ## Arm mesh: weight 0 at the edge of the frame, 1 at the hand.
@@ -516,11 +423,7 @@ func render_frame(
 		mat.set_shader_parameter("flash", smoothstep(0.0, 0.55, journey.high_beams))
 		mat.set_shader_parameter("elapsed", t)
 	cockpit.set_shader_parameter("presence", journey.child_presence)
-	_pose_child(p, 0.6 + 0.4 * motion_scale)
-	for key in ["lamp_glow", "streetlights", "flash", "elapsed"]:
-		child_material.set_shader_parameter(key, cockpit.get_shader_parameter(key))
-	child_material.set_shader_parameter("presence", journey.child_presence)
-	child_material.set_shader_parameter("mirror", mirror_focus)
+	child.pose(p, 0.6 + 0.4 * motion_scale, lamp_glow, journey.child_presence)
 	cockpit.set_shader_parameter(
 		"needle", needle_angle(110.0 if journey.faulty_needle else journey.car.kmh())
 	)

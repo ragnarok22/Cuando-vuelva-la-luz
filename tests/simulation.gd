@@ -801,7 +801,125 @@ func test_anomalies() -> void:
 			w.anomalies.prepare(w, 1)
 			if w.anomalies.has_anomaly():
 				types[w.anomalies.current.type] = true
-	check(types.size() == 7, "all seven anomaly types appear (%s)" % str(types.keys()))
+	check(types.size() == 6, "all six anomaly types appear (%s)" % str(types.keys()))
+	_check_anomaly_matrix()
+
+
+## Starts the journey directly on one lap, forces an anomaly and drives the lap
+## with an attentive test driver until it ends.
+func _forced_lap(
+	lap: int, type: String, fraction: float, path_choice: String, short_trip := true
+) -> Journey:
+	var journey := Journey.new()
+	journey.start(short_trip)
+	journey.lap = lap
+	journey._start_lap(0.0)
+	journey.outputs.clear()
+	journey.anomalies.current = {
+		"type": type,
+		"s": journey.lap_length() * fraction,
+		"state": 0,
+		"t": 0.0,
+		"start_s": 0.0,
+	}
+	var driver := TestDriver.new("cautious", path_choice)
+	var limit := 200.0 if short_trip else 400.0
+	run_until(journey, driver, func() -> bool: return journey.lap != lap, limit)
+	return journey
+
+
+func _check_anomaly_matrix() -> void:
+	# Every anomaly a lap allows, on every lap, can be spotted and cleared.
+	var failed := []
+	var checked := 0
+	var cases := []
+	for lap in 5:
+		var probe := Journey.new()
+		probe.start(true)
+		probe.lap = lap
+		for type in probe.anomalies.EXTERIOR + probe.anomalies.INTERIOR:
+			if not probe.anomalies._fits_lap(probe, type):
+				continue
+			for path_choice in ["red_car", "arcade"] if lap == 4 else ["red_car"]:
+				cases.append([lap, type, 0.35, path_choice, true])
+	# The twin on the full laps, early and late, where it meets more traffic.
+	for lap in [1, 4]:
+		for fraction in [0.2, 0.55]:
+			for path_choice in ["red_car", "arcade"]:
+				cases.append([lap, "twin", fraction, path_choice, false])
+	for c in cases:
+		var journey := _forced_lap(c[0], c[1], c[2], c[3], c[4])
+		var last: Dictionary = (
+			journey.anomalies.history.back() if journey.anomalies.history.size() > 0 else {}
+		)
+		var ok: bool = (
+			journey.retries == 0
+			and journey.mistakes == 0
+			and last.get("result", "") == "success"
+			and (journey.lap == c[0] + 1 or journey.state == Journey.State.ENDING)
+		)
+		checked += 1
+		if not ok:
+			failed.append(
+				"%s/lap %d/%s/%s: %s" % [c[1], c[0], c[3], "short" if c[4] else "full", str(last)]
+			)
+	check(
+		failed.is_empty(),
+		"every anomaly on every lap can be cleared (%d cases) %s" % [checked, str(failed)]
+	)
+
+	# A crash after the twin appears puts it back instead of leaving an invisible anomaly.
+	var journey := Journey.new()
+	journey.start(true)
+	journey.lap = 1
+	journey._start_lap(0.0)
+	journey.anomalies.current = {"type": "twin", "s": 40.0, "state": 0, "t": 0.0, "start_s": 0.0}
+	var driver := TestDriver.new("cautious")
+	driver.spots_anomalies = false
+	run_until(journey, driver, func() -> bool: return journey.anomalies.is_active())
+	var spot: float = journey.anomalies.current.get("spot", -1.0)
+	journey.recover("test crash")
+	run_until(
+		journey,
+		driver,
+		func() -> bool: return journey.state == Journey.State.DRIVING and journey.state_time > 0.5
+	)
+	var twin_back := false
+	for o in journey.others:
+		twin_back = twin_back or (o.id == "twin" and o.active and absf(o.s - spot) < 0.1)
+	check(spot > 0.0 and twin_back, "after a crash the twin car is still there")
+	var twin_at := Vector2(Road.center(spot) + Road.ARCADE_LANE + 0.6, spot)
+	check(
+		journey.bodies().all(
+			func(b: Dictionary) -> bool: return b.center.distance_to(twin_at) > 1.0
+		),
+		"nothing can collide with the twin car"
+	)
+
+	# Flashing all the time is not a way to spot anomalies.
+	for lap in [1, 2]:
+		journey = Journey.new()
+		journey.start(true)
+		journey.lap = lap
+		journey._start_lap(0.0)
+		journey.anomalies.current = {
+			"type": "moon", "s": 120.0, "state": 0, "t": 0.0, "start_s": 0.0
+		}
+		driver = TestDriver.new("cautious")
+		driver.spots_anomalies = false
+		var steps := 0
+		while journey.lap == lap and journey.retry == 0 and journey.clock < 200.0:
+			var m: Dictionary = driver.controls(journey, DT)
+			steps += 1
+			if steps % 48 == 0:
+				m.flash_lights = true
+			journey.step(DT, m)
+			journey.outputs.clear()
+			journey.impulses.clear()
+		check(
+			journey.retry == 1,
+			"flashing every 0.8 s on lap %d is a false alarm, not a strategy" % (lap + 1)
+		)
 
 
 func test_seed() -> void:

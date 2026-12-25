@@ -28,6 +28,7 @@ var breath := 0.0
 var mouth := 0.0
 var rounding := 0.0
 var brows := 0.0
+var soften := 0.0
 var fear := 0.0
 
 var _body_velocity := Vector2.ZERO
@@ -71,6 +72,7 @@ func start(run_seed: int) -> void:
 	mouth = 0.0
 	rounding = 0.0
 	brows = 0.0
+	soften = 0.0
 	fear = 0.0
 	_body_velocity = Vector2.ZERO
 	_head_velocity = Vector2.ZERO
@@ -170,6 +172,8 @@ func _inertia(dt: float, c) -> void:
 	target_lean += 0.065 * _fixed
 	target_tilt += attentive * 0.055 + turn * 0.065 - nod * 0.046
 	target_tilt -= hesitation * 0.09 * (1.0 - _fixed)
+	# While staring he holds his head tilted, as if listening to something.
+	target_tilt += 0.12 * _fixed
 	_body_velocity += ((target_body - body) * 38.0 - _body_velocity * 7.5) * dt
 	body += _body_velocity * dt
 	# The head follows with a slight delay and a little sway.
@@ -300,6 +304,10 @@ func _look(dt: float, journey) -> void:
 	nod += _nod_velocity * dt
 	var expression := recognizes * 0.68 + fear * 0.78 + _fright * 1.6 + emphasis * 1.9
 	brows = lerpf(brows, clampf(expression, -0.25, 1.0), 1.0 - exp(-dt * 9.0))
+	# His cheeks relax a beat after he recognizes the driver.
+	var relief := smoothstep(0.2, 0.85, _eye_contact) * (1.0 - smoothstep(1.1, 3.0, _eye_contact))
+	relief *= (1.0 - _fixed) * (1.0 - maxf(fear, _fright))
+	soften = lerpf(soften, relief, 1.0 - exp(-dt * 6.0))
 
 
 func _free_gaze(dt: float) -> void:

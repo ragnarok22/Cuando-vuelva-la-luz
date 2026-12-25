@@ -17,13 +17,12 @@ const TrafficCar := preload("res://scripts/traffic.gd")
 ## They only start while the player is looking away.
 ## moon: the sky turns red. streetlight: lights go out around the car
 ## and come back on behind it. twin: an empty copy of Dad’s car is parked
-## while he drives ahead. rain: the rain stops abruptly. needle:
-## the speedometer freezes. child_stare: the child stares without blinking.
-## child_missing: the back seat is empty.
-const EXTERIOR := ["moon", "streetlight", "twin", "rain", "needle"]
+## while he drives ahead. needle: the speedometer sticks at 110 km/h.
+## child_stare: the child stares without blinking. child_missing: the back
+## seat is empty.
+const EXTERIOR := ["moon", "streetlight", "twin", "needle"]
 const INTERIOR := ["child_stare", "child_missing"]
 const STOP_SPEED := 2.0 / 3.6
-const RAIN := 0.55
 ## After two consecutive failures the next attempt has no anomaly.
 const FAILURE_LIMIT := 2
 
@@ -37,6 +36,8 @@ var failures := 0
 ## All attempts in the current game: {lap, type, result}.
 var history: Array = []
 var _stopped_time := 0.0
+## Seconds since Dad's car last flashed its lights (grace period to answer him).
+var _since_signal := 99.0
 
 
 func prepare(journey, retry: int) -> void:
@@ -44,6 +45,7 @@ func prepare(journey, retry: int) -> void:
 	false_alarms = 0
 	forced_failure = ""
 	_stopped_time = 0.0
+	_since_signal = 99.0
 	var probability := 0.55
 	var types: Array = EXTERIOR + INTERIOR
 	if journey.lap == 0 and retry == 0:
@@ -133,6 +135,8 @@ func new_lap() -> void:
 
 
 func step(journey, dt: float) -> void:
+	var signalling: bool = journey.red_car.active and journey.red_car.signal_time > 0.0
+	_since_signal = 0.0 if signalling else _since_signal + dt
 	if not has_anomaly():
 		return
 	var anomaly := current
@@ -144,8 +148,10 @@ func step(journey, dt: float) -> void:
 			anomaly.state = State.ACTIVE
 			anomaly.t = 0.0
 			anomaly.start_s = journey.car.s
-			if anomaly.type == "twin":
-				_park_twin(journey)
+			if anomaly.type == "twin" and not _park_twin(journey):
+				# No free stretch of kerb ahead: this lap stays clean.
+				current = {}
+				return
 	if anomaly.state == State.ACTIVE and anomaly.type == "child_missing":
 		_stopped_time = _stopped_time + dt if journey.car.speed < STOP_SPEED else 0.0
 		if _stopped_time >= 1.0:
@@ -170,13 +176,16 @@ func _apply(journey, dt: float) -> void:
 				Vector2(s - 20.0, s + 45.0) if anomaly_strength > 0.0 else Vector2(INF, INF)
 			)
 		"twin":
-			for o in journey.others:
-				if o.id == "twin":
-					o.tail_lights = move_toward(o.tail_lights, anomaly_strength, dt * 0.8)
-		"rain":
-			journey.rain = move_toward(journey.rain, RAIN * (1.0 - anomaly_strength), dt * 0.4)
-			if anomaly_strength > 0.0:
-				journey.splash = move_toward(journey.splash, 0.0, dt * 0.5)
+			var twin = _twin(journey)
+			var ahead: bool = anomaly.has("spot") and anomaly.spot > journey.car.s + 10.0
+			if twin == null and anomaly_strength > 0.0 and ahead:
+				# A crash restored the world to before it appeared: put it back.
+				twin = _place_twin(journey, anomaly.spot)
+			if twin != null:
+				twin.tail_lights = move_toward(twin.tail_lights, anomaly_strength, dt * 0.8)
+				# Once it is behind the car, it is gone.
+				if twin.s < journey.car.s - 15.0:
+					twin.active = false
 		"needle":
 			journey.faulty_needle = anomaly_strength > 0.0
 		"child_stare":
@@ -198,35 +207,57 @@ func flash_lights(journey, handled: bool) -> void:
 	false_alarms += 1
 
 
-## The driver can legitimately flash the lights at Dad or at the cinema
-## even when there is no anomaly.
+## Flashing back at Dad while he signals, or just after, is not a false alarm.
+## Story events already consume the flashes they ask for (see flash_lights).
 func _has_reason(journey) -> bool:
-	if is_active():
-		return true
-	var s: float = journey.car.s
 	var red_car = journey.red_car
-	if (
-		red_car.active
-		and red_car.s > s
-		and red_car.s - s < 65.0
-		and (journey.lap == 1 or red_car.signal_time > 0.0)
-	):
-		return true
-	return (
-		journey.cinema.s - s > -10.0
-		and journey.cinema.s - s < 200.0
-		and (journey.cinema.light_level > 0.3 or journey.cinema.flicker > 0.3)
-	)
+	var gap: float = red_car.s - journey.car.s
+	return _since_signal < 1.0 and red_car.active and gap > 0.0 and gap < 65.0
 
 
-## Park an identical red Chevrolet by the arcades with its tail lights on.
-func _park_twin(journey) -> void:
+## Park an identical red Chevrolet by the arcades with its tail lights on, on
+## a stretch with no other cars, traffic island or landmark. It is a ghost:
+## nothing collides with it or queues behind it (see journey.bodies and
+## journey._traffic).
+func _park_twin(journey) -> bool:
+	var s: float = journey.car.s + (55.0 if journey.short_trip else 95.0)
+	while s < journey.lap_length() - 30.0:
+		if _kerb_free(journey, s):
+			current["spot"] = s
+			_place_twin(journey, s)
+			return true
+		s += 8.0
+	return false
+
+
+func _kerb_free(journey, s: float) -> bool:
+	for o in [journey.red_car] + journey.others:
+		if o.active and absf(o.s - s) < 20.0:
+			return false
+	for e in journey.story_events.entries:
+		# Keep clear of the narrow passage by the island and its exit.
+		if e.id == "detour" and s > e.s - 30.0 and s < e.s + e.length + 90.0:
+			return false
+		if e.id in ["corner", "home", "stopped_car"] and absf(e.s - s) < 30.0:
+			return false
+	return true
+
+
+func _place_twin(journey, s: float):
 	var twin := TrafficCar.new()
 	twin.id = "twin"
 	twin.model = "chevrolet"
-	twin.park(journey.car.s + (55.0 if journey.short_trip else 95.0), Road.ARCADE_LANE + 0.6)
+	twin.park(s, Road.ARCADE_LANE + 0.6)
 	twin.tail_lights = 1.0
 	journey.others.append(twin)
+	return twin
+
+
+func _twin(journey):
+	for o in journey.others:
+		if o.id == "twin":
+			return o
+	return null
 
 
 func _resolve(journey) -> void:
@@ -242,10 +273,8 @@ func visible(journey) -> bool:
 		return false
 	match current.type:
 		"twin":
-			for o in journey.others:
-				if o.id == "twin":
-					return o.s - journey.car.s < 70.0
-			return false
+			var twin = _twin(journey)
+			return twin != null and twin.active and twin.s - journey.car.s < 70.0
 		"child_stare", "child_missing":
 			return current.t > 0.6
 	return current.t > 1.5

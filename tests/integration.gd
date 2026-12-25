@@ -108,18 +108,22 @@ func check_game() -> void:
 		"T starts a short trip with the new driving model"
 	)
 	# The child keeps moving in the mirror even when the car is stopped.
-	var child: Polygon2D = scene.cockpit.child
+	var child = scene.cockpit.child
 	check(
-		child != null and child.get_parent() == scene.cockpit.mirror,
-		"the child has a separate layer in the mirror"
+		child.own_world_3d and child.get_parent() == scene.cockpit.mirror,
+		"the mirror has its own 3D scene"
 	)
-	var before: PackedVector2Array = child.polygon.duplicate()
+	var before: Transform3D = child.head.global_transform
 	var eyelid := 0.0
 	for i in 60 * 7:
 		frame(1.0 / 60.0)
-		eyelid = maxf(eyelid, scene.cockpit.child_material.get_shader_parameter("eyelid"))
-	check(child.polygon != before, "the child breathes and moves while the car is stationary")
+		eyelid = maxf(eyelid, child.face.get("blend_shapes/Blink"))
+	check(child.head.global_transform != before, "the child moves while the car is stationary")
 	check(eyelid > 0.9, "the child blinks on screen")
+	hold("mirror", true)
+	seconds(1.0)
+	check(child.face.get("blend_shapes/Soften") > 0.4, "eye contact changes his expression")
+	hold("mirror", false)
 	press_key(KEY_M)
 	check(scene.muted and scene.ui.muted, "audio disabled")
 	press_key(KEY_M)

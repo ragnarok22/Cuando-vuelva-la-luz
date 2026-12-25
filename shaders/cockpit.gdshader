@@ -1,7 +1,6 @@
 shader_type canvas_item;
 render_mode unshaded;
 // Layer 0: dashboard, needle and mirror. Layer 1: rim, hub and hands.
-// Layer 2: child in the mirror with animated eyes, eyelids and mouth.
 uniform int layer_index = 0;
 uniform float lamp_glow;
 uniform float streetlights;
@@ -21,11 +20,8 @@ uniform sampler2D original: filter_linear,repeat_disable;
 uniform sampler2D child_mask: filter_linear,repeat_disable;
 uniform vec2 child_origin = vec2(1000., 80.);
 uniform vec2 child_size = vec2(252., 186.);
-#include "res://shaders/face.gdshaderinc"
-varying vec2 destination;
-void vertex(){
-    destination = VERTEX;
-}
+uniform sampler2D portrait: filter_linear, repeat_disable;
+uniform vec2 portrait_size;
 float line_distance(vec2 p,vec2 a,vec2 b){
     vec2 ba=b-a;
     return length(p-a-ba*clamp(dot(p-a,ba)/dot(ba,ba),0.,1.));
@@ -34,16 +30,6 @@ void fragment(){
     vec2 p=UV*vec2(1672.,941.);
     vec4 base=texture(TEXTURE,UV);
     vec3 color=base.rgb;
-    if(layer_index==2){
-        // UV is local to the child crop; destination is fixed in the mirror artwork.
-        p = UV * child_size + child_origin;
-        color = face_shader(color, p - child_origin);
-        color += vec3(.11,.043,.014)*max(.0,lamp_glow-.33);
-        color *= 1.+.135*mirror;
-        // Clip to the fixed mirror glass as the child moves.
-        float glass = smoothstep(95.5, 98., destination.y) * (1. - smoothstep(253.5, 256.5, destination.y));
-        base.a *= glass * presence;
-    }
     if(layer_index==0 && p.x>843. && p.y<274. && p.x<1366.){
         float crop_mask = smoothstep(79.,97.,p.y)*(1.-smoothstep(252.,259.,p.y));
         vec3 without_child = texture(empty_seat,UV).rgb;
@@ -52,7 +38,6 @@ void fragment(){
         float gap = texture(child_mask, qn).r * step(0., qn.x) * step(qn.x, 1.) * step(0., qn.y) * step(qn.y, 1.);
         vec3 reflection=mix(without_child,color,presence * (1. - gap));
         // Streetlights recede and shrink in the mirror.
-        float child = gap * presence;
         vec3 lights = vec3(0.);
         for(int k=0;k<4;k++){
             float lamp = floor((progress_s-30.)/32.)*32.+30.-32.*float(k);
@@ -63,7 +48,16 @@ void fragment(){
             float r = 3.+16.*proximity;
             lights += vec3(1.,.62,.3)*exp(-length(p-location_px)/r*2.2)*lit*(.35+.9*proximity);
         }
-        reflection += lights*(1.-child)*crop_mask;
+        reflection += lights * crop_mask;
+        // The 3D viewport uses premultiplied alpha. The mirror frame stays fixed.
+        vec2 uv = (p - vec2(1125., 176.)) / portrait_size + .5;
+        if (presence > 0. && all(lessThan(abs(uv - .5), vec2(.5)))) {
+            // Downsample the fine curls and eyelashes as the mirror moves.
+            vec2 d = vec2(.23) / portrait_size;
+            vec4 child = .25 * (texture(portrait, uv - d) + texture(portrait, uv + d)
+                + texture(portrait, uv + vec2(d.x, -d.y)) + texture(portrait, uv + vec2(-d.x, d.y)));
+            reflection += (child.rgb - child.a * reflection) * presence;
+        }
         color=mix(color,reflection,crop_mask);
         color+=vec3(.11,.043,.014)*max(.0,lamp_glow-.33)*crop_mask;
         color*=1.+.135*mirror;

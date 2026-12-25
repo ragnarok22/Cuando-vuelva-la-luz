@@ -196,7 +196,6 @@ func _reset_world() -> void:
 	era = 1.0 if lap == 2 else 0.0
 	child_presence = 1.0
 	moon = 0.0
-	rain = Anomalies.RAIN
 	faulty_needle = false
 	child_stare = 0.0
 	cinema = {"s": -1000.0, "light_level": 0.0, "flicker": 0.0, "open": false}
@@ -369,7 +368,8 @@ func bodies() -> Array:
 	if red_car.active:
 		entries.append(red_car.body())
 	for o in others:
-		if o.active:
+		# The twin car is a ghost: the Chevrolet drives through it.
+		if o.active and o.id != "twin":
 			entries.append(o.body())
 	# Short sections let the traffic island follow the bend in the road.
 	for i in islands:
@@ -476,7 +476,7 @@ func _update_traffic(dt: float) -> void:
 			best = car.s - c.s
 			ahead = {"s": car.s, "speed": car.speed}
 		for o in all_cars:
-			if o == c or not o.active:
+			if o == c or not o.active or o.id == "twin":
 				continue
 			if (
 				o.s > c.s

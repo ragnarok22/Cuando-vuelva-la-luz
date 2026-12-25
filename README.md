@@ -1,68 +1,104 @@
 # Cuando vuelva la luz
 
-A first-person psychological horror game set on Havana’s Malecón. It’s 2:37 a.m. You’re driving a 1955 Chevrolet, and there’s a child in the rearview mirror.
+**A first-person psychological horror game set on Havana’s Malecón.**
 
-The [player guide](PLAYER_GUIDE.txt) covers the story, controls and first minute of driving. The game’s menus, subtitles and voice recordings are in Spanish.
+It’s 2:37 a.m. You’re driving a 1955 Chevrolet along the seawall. Your father’s voice comes through the radio. The child watching you in the rearview mirror is you at eight years old.
 
-## Run the game
+![Cockpit artwork: rain on the windshield, Havana’s waterfront ahead and a child reflected in the rearview mirror](art/cockpit.png)
 
-Open `project.godot` in Godot 4.8 and press F5, or run `make run` from the project root. The main scene, `waterfront.tscn`, builds its geometry, UI and audio layers at startup, so the editor canvas looks empty. The game runs offline without plugins.
+You have five laps to get home. Learn the street on the first lap. On the next, watch for what’s changed. Flash your headlights to tell your father when something looks wrong.
 
-Press **Enter** for the full journey or **T** for the short trip. Both use the same driving physics. Press **W** to start moving.
+[Play](#play) · [Controls](#controls) · [Player guide](PLAYER_GUIDE.txt) · [Development](#development) · [MIT license](LICENSE)
+
+## Play
+
+1. Download [Godot 4.8](https://godotengine.org/download/) and clone or download this repository.
+2. In the Godot Project Manager, choose **Import** and select [`project.godot`](project.godot). Open the project and wait for the first import to finish.
+3. Press **F5**, choose a trip, then hold **W** to pull away.
+
+| Menu option | Key | Approx. time | What to expect |
+| --- | --- | --- | --- |
+| Arrancar | `Enter` | 9–10 min | The full journey, with all the dialogue |
+| Prueba corta | `T` | 2–3 min | The same 15 story events, with shorter stretches of road and less dialogue |
+
+The game runs offline without plugins. Menus, dialogue and subtitles are in **Spanish**. The [English player guide](PLAYER_GUIDE.txt) walks you through the first minute.
+
+**Seeing an empty scene in the editor?** That’s expected. The game builds the street, cockpit and interface at runtime.
+
+## Controls
+
+| Action | Keyboard or mouse |
+| --- | --- |
+| Accelerate / brake | `W` / `S` or `↑` / `↓` |
+| Steer | `A` / `D` or `←` / `→` |
+| Flash headlights | `Space` or left-click |
+| Look closer at the mirror | Hold `R` or the right mouse button |
+| Move your head | Move the mouse or use the trackpad |
+| Wipe the windshield / honk | `L` / `H` |
+| Pause / return to the menu | `Esc` or `P` to pause, then `Q` for the menu |
+| Toggle indicators / mute audio | `V` / `M` |
+| Toggle fullscreen | `F` or `F11` |
+
+The game includes brief flashes, sudden lighting changes and camera movement. Press **`N`** to reduce motion.
+
+<details>
+<summary>Stuck on the same lap? (Gameplay spoilers)</summary>
+
+Missing an anomaly or flashing without a reason makes you repeat the lap. Check the sky, streetlights, parked cars and speedometer. Look in the mirror again after you’ve looked away. If the back seat is empty, **stop and wait** for the child to return. After two failed attempts, the next attempt has no anomaly.
+
+</details>
 
 ## Development
 
-Put Godot 4.8 on your `PATH` or set `GODOT=/path/to/Godot`. The Makefile uses `timeout` for noninteractive tasks. Set `T=` to run without it.
+Run these commands from the repository root with `godot` on your `PATH`. To use a different executable, pass `GODOT=/path/to/Godot` to `make`. If your system lacks `timeout`, pass `T=` (for example, `make T= run`).
 
 ```sh
-make help         # List all targets
-make run          # Import assets and launch the game
-make format       # Format GDScript files in place
-make lint         # Run gdlint
-make typecheck    # Check syntax and types with Godot
-make test         # Import assets and run all three tests (default)
-make simulation   # Test the simulation
-make integration  # Test the game scene
-make frame-rate   # Compare driving at 30, 60 and 120 FPS
-make layers       # Rebuild the cockpit artwork layers
+make run        # Import assets and launch the game
+make test       # Import assets and run all three test suites
+make typecheck  # Check GDScript syntax and types with Godot
+make lint       # Run gdlint
+make format     # Format GDScript files in place
+make help       # List all targets
 ```
 
-`format`, `lint` and `typecheck` cover `scripts/`, `tests/` and `tools/`. The formatter and linter use [uv](https://docs.astral.sh/uv/). `uvx` downloads `gdtoolkit` on first use. If `gdformat` and `gdlint` are already on your `PATH`, use `make GDTOOLKIT= format` or `make GDTOOLKIT= lint`.
+Linting and formatting use [uv](https://docs.astral.sh/uv/) to run the pinned version of `gdtoolkit`. If `gdlint` and `gdformat` are already installed, use `make GDTOOLKIT= lint` or `make GDTOOLKIT= format`.
 
-## Architecture
+### How the game works
 
-The simulation runs in `RefCounted` classes with no direct access to nodes, input devices or the wall clock. `_physics_process` advances it in 1/60 s steps. Rendering interpolates between the two most recent snapshots.
+[`game.gd`](scripts/game.gd) reads input and advances the simulation at 60 ticks per second. The simulation uses `RefCounted` classes independent of the scene tree and wall clock. The same seed and inputs reproduce the same drive. Rendering interpolates between the two latest snapshots.
 
-### Driving and story
+| Area | Where to start |
+| --- | --- |
+| Driving | Tune steering, grip and braking in [`driving.tres`](data/driving.tres). [`vehicle.gd`](scripts/vehicle.gd) applies those settings to a three-speed car with a kinematic bicycle model. |
+| Road and traffic | [`road.gd`](scripts/road.gd) defines the curves and lanes shared by the simulation, camera and shaders. [`traffic.gd`](scripts/traffic.gd) controls other drivers. [`collisions.gd`](scripts/collisions.gd) resolves impacts and scrapes. |
+| Story | [`journey.gd`](scripts/journey.gd) manages laps and checkpoints. [`story_events.gd`](scripts/story_events.gd) tracks three encounters per lap. [`anomalies.gd`](scripts/anomalies.gd) decides what changes and whether the lap repeats. |
+| Street and cockpit | [`waterfront.gd`](scripts/waterfront.gd) builds the street. [`cockpit.gd`](scripts/cockpit.gd) animates the wheel, arms and instruments. The [windshield shader](shaders/windshield.gdshader) clears rain only where the blades pass. |
+| Rearview mirror | [`child.gd`](scripts/child.gd) reacts to driving and eye contact. [`mirror_child.gd`](scripts/mirror_child.gd) poses the 3D model in a dedicated viewport. Vowels and pauses in the subtitles guide his mouth movements. |
+| Audio | [`sound.gd`](scripts/sound.gd) mixes engine, road and weather sounds and lowers them during radio messages. The [voice guide](voice/README.txt) pairs each recording with its Spanish subtitle. |
 
-- `scripts/road.gd` defines the centerline, lanes, seawall (−6.55 m) and curb (+7.45 m). The simulation, camera and shaders share these coefficients.
-- `scripts/vehicle.gd` uses a kinematic bicycle model in world coordinates. It models progressive pedals, three gears, interruptions in power during shifts, drag, braking on wet asphalt, steering play and lag, speed-dependent steering and reduced grip in puddles. The car has no reverse gear. Edit `data/driving.tres` to tune the parameters defined in `scripts/driving_settings.gd`.
-- `scripts/collisions.gd` resolves contact with road edges, cars and traffic islands using oriented rectangles and substeps of at most 0.3 m. Scrapes slow the car. Severe impacts return it to a safe spot. Continuous contact counts once.
-- `scripts/traffic.gd` controls the red Chevrolet and the Ladas, including following distance, braking, lane changes and light signals.
-- `scripts/journey.gd` coordinates the five laps, road hazards, waves, windshield, checkpoints and sound cues. A seed makes each drive reproducible.
-- `scripts/story_events.gd` runs three story events per lap. The player responds to visual cues with normal driving controls. The game records the outcome and the child comments on it. Crashing or driving past the house can send the player back to a checkpoint.
-- `scripts/anomalies.gd` chooses whether a lap has an anomaly. The sky can turn red, streetlights can go dark around the car, a parked copy of Dad’s car can appear, rain can stop or the speedometer can freeze. In the mirror, the child may stare or disappear. The back seat changes only while the driver looks away.
+To rebuild the cockpit layers after editing [`art/cockpit.png`](art/cockpit.png), run `make layers`. The [extraction tool](tools/extract_layers.gd) writes to [`art/layers/`](art/layers/) and leaves the source image intact.
 
-Flash the headlights to report an anomaly. If the back seat is empty, stop and wait. Missing an anomaly or flashing without a reason repeats the lap. The first lap has no anomaly, and two consecutive failures guarantee a clear attempt.
+Edit the child in [Blender](art/blender/child.blend) and export as [glTF Binary](art/child.glb) with shape keys and the packed texture. Keep the object and shape key names intact. Godot animates the eyes, head, shoulders and facial expressions at runtime. Blender is optional for running the game.
 
-### Rendering and sound
+### Run individual tests
 
-- `scripts/game.gd` connects the simulation to the input map, suspension, sound and graphics. `scripts/hud.gd` draws the interface.
-- `scripts/waterfront.gd` builds the street, storefronts, cars, bus stop, bicycle and traffic island. The red car uses the original rear texture. The camera sits at the driver’s eye, and the headlights follow the car’s heading.
-- `scripts/cockpit.gd` combines a fixed dashboard, rotating steering wheel, articulated arms, mirror, wipers and a speedometer calibrated to the painted dial. `tools/extract_layers.gd` rebuilds `art/layers/` from `art/cockpit.png` without modifying the original.
-- `scripts/child.gd` animates the child at a fixed rate using a seed. He leans outward on bends, reacts to braking and bumps, breathes, blinks and shifts in his seat. His eyes lead his head toward the radio, a wave, the cinema or home. Hold **R** and he leans closer and returns your gaze. His expression changes during the blackout, and the vowels and pauses in his subtitles guide his mouth movements.
-- The cockpit projects the child onto a mesh with depth so the nose, cheeks and ears move through different arcs. `shaders/face.gdshaderinc` animates eyes, eyelids, brows, lips and chin in the original crop coordinates.
-- `shaders/windshield.gdshader` accumulates rain and splashes. Each blade clears only its swept arc, which gradually gets wet again.
-- `scripts/sound.gd` mixes the Ogg recordings in `audio/`. Engine pitch and volume respond to rpm, load, shifts and engine braking. Wet tires, splashes, potholes, scrapes and impacts have distinct sounds. The sea is on the left and the arcades on the right. A limiter prevents clipping, and the mix ducks under the radio. The six recordings of Dad are in [voice/](voice/README.txt). The game can also finish without them.
+Run `make import` first on a fresh checkout. Each test runs headless.
 
-## Tests
+| Command | What it checks |
+| --- | --- |
+| [`make simulation`](tests/simulation.gd) | Vehicle handling, hazards, collision recovery, story outcomes and repeatable routes using the [test driver](tests/test_driver.gd) |
+| [`make integration`](tests/integration.gd) | Keyboard input, cockpit animation, audio, pause, replay and a complete short trip in the main scene |
+| [`make frame-rate`](tests/frame_rate.gd) | Identical final position, heading and speed at 30, 60 and 120 FPS |
 
-- `tests/simulation.gd` checks acceleration, top speed, wet braking, coasting, steering at rest, brief corrections, consistent movement and recovery from collisions. It compares three approaches to the same pothole, drives both routes using `tests/test_driver.gd` and checks the child’s gestures, anomalies and repeated laps.
-- `tests/integration.gd` exercises the real scene, input map, animated mirror, steering wheel, needle, head movement, headlights, audio, pause and focus loss. It completes a short trip using keyboard inputs and verifies the final voice clip, replay, menu and full journey selection.
-- `tests/frame_rate.gd` drives the game using the engine’s main loop. `make frame-rate` compares the final position, heading and speed across three fixed frame rates.
+### Export for macOS
 
-## Export to macOS
+Install the Godot 4.8 macOS export templates and run `make export`. The [export preset](export_presets.cfg) builds a universal app for Apple Silicon and Intel at `build/0.2.0/Cuando vuelva la luz.app`. The app is signed locally for testing and has no Apple notarization.
 
-Install the Godot 4.8 macOS export templates and run `make export`. The included preset produces `build/0.2.0/Cuando vuelva la luz.app`, a universal app with a local test signature and no Apple notarization.
+## License
 
-See [Godot.txt](Godot.txt) for engine and dependency notices and [art/fonts/](art/fonts/) for font licenses.
+Cuando vuelva la luz is released under the [MIT License](LICENSE). Copyright © 2026 Reinier Hernández.
+
+Third-party components retain their own licenses:
+
+- [Godot Engine and dependency notices](Godot.txt)
+- [Bebas Neue](art/fonts/bebas-neue-OFL.txt), [DM Mono](art/fonts/dm-mono-OFL.txt) and [Inter](art/fonts/inter-OFL.txt) — SIL Open Font License 1.1

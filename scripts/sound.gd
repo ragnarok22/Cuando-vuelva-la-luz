@@ -46,8 +46,6 @@ const ALIAS := {"intersection": "success", "memory": "success"}
 ## Engine speed in the engine_block.ogg recording.
 const TRACK_RPM := 1020.0
 
-## Rain intensity relative to normal (1). Silence the windshield when the rain stops.
-var rain := 1.0
 var has_output := true
 var _tracks := {}
 var _levels := {}
@@ -189,7 +187,7 @@ func update_mix(splash: float, darkness: float, delta: float, speaking: bool) ->
 	# Tires hiss more as water builds up under the wheels.
 	_set_level("asphalt", (0.2 * sqrt(_rolling) + 0.12 * _water * sqrt(_rolling)) * traction)
 	_set_level("hiss", 0.3 * _brake * sqrt(_rolling) * traction)
-	_set_level("windshield", (0.16 * rain + 0.07 * _rolling + 0.1 * _splash) * rain * ambience)
+	_set_level("windshield", (0.16 + 0.07 * _rolling + 0.1 * _splash) * ambience)
 	_set_level("surf", (0.2 + 0.1 * _shadow) * ambience)
 	_set_level("shadow", 0.27 * _shadow * ambience)
 
