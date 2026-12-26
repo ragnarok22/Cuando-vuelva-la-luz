@@ -88,6 +88,8 @@ var anomalies := Anomalies.new()
 
 # World state exposed to the renderer.
 var blackout := Vector2(INF, INF)
+## People on the seawall between these distances face the road (an anomaly).
+var watchers := Vector2(INF, INF)
 var power := 1.0
 var era := 0.0
 var child_presence := 1.0
@@ -192,6 +194,7 @@ func _reset_world() -> void:
 	puddles.clear()
 	islands.clear()
 	blackout = Vector2(INF, INF)
+	watchers = Vector2(INF, INF)
 	power = 0.0 if lap == 3 else 1.0
 	era = 1.0 if lap == 2 else 0.0
 	child_presence = 1.0

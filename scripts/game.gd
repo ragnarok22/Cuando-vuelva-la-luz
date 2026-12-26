@@ -381,6 +381,7 @@ func _render_frame(f: float) -> void:
 	p.pitch *= motion_scale
 	p.roll = clampf(p.roll * motion_scale, -0.035, 0.035)
 	p.bounce *= motion_scale
+	p.flashes = motion_scale
 	p.view = view
 	p.zoom = 1.0 + mirror_focus * 0.24
 	p.t = t

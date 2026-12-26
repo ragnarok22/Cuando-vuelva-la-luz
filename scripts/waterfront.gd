@@ -5,11 +5,15 @@ extends Node3D
 # of lights can change intensity at once.
 
 const Road := preload("res://scripts/road.gd")
+const StreetLife := preload("res://scripts/street_life.gd")
 const CAR_BODY_SHADER := preload("res://shaders/car_body.gdshader")
 const STOREFRONTS := preload("res://art/storefronts.png")
 const FOAM_TEXTURE := preload("res://art/cockpit.png")
 const BLOCK_COUNT := 23
 const MAX_PUDDLES := 16
+## Bus stop position on the short and full trips.
+const BUS_STOP_SHORT := 120.0
+const BUS_STOP_FULL := 176.0
 
 var cam := Camera3D.new()
 var asphalt := ShaderMaterial.new()
@@ -34,6 +38,8 @@ var beacon := ShaderMaterial.new()
 var bus_stop := Node3D.new()
 var bicycle := Node3D.new()
 var wave_impact: MeshInstance3D
+var life := StreetLife.new()
+var _last_t := 0.0
 var _p := PackedVector3Array()
 var _u := PackedVector2Array()
 var _id := PackedVector2Array()
@@ -210,6 +216,7 @@ func _build_block(idx: int) -> void:
 		var water := _quad(block, _v(-9.11, 3.27, s + 15.), Vector2(6.6, 5.3), wave)
 		water.rotation.y = .05
 	_assemble(block)
+	life.populate(block, idx, BUS_STOP_SHORT, BUS_STOP_FULL)
 	var uv_x := [0., .217, .405, .597, .801, 1.]
 	for j in 10:
 		var home_node := (j * 3 + idx * 4 + int(j / 3.)) % 5
@@ -528,6 +535,7 @@ func render_frame(journey, p: Dictionary) -> void:
 	night.set_shader_parameter("moon", journey.moon)
 	night.set_shader_parameter("era", journey.era)
 	night.set_shader_parameter("progress_s", s)
+	night.set_shader_parameter("lightning_level", p.get("flashes", 1.0))
 	for idx in blocks.size():
 		blocks[idx].visible = idx * 64. + 66. > s and idx * 64. < s + 286.
 	# Project the headlights from the front of the car along its heading.
@@ -546,6 +554,8 @@ func render_frame(journey, p: Dictionary) -> void:
 	_update_cars(journey, p)
 	_update_puddles(journey, s)
 	_update_landmarks(journey, t)
+	life.update(journey, t, clampf(t - _last_t, 0.0, 0.1), cam.position, _light.bind(journey))
+	_last_t = t
 	# The large wave breaks against the seawall in view of the driver.
 	wave_impact.visible = (
 		journey.wave.t > -2.5 and journey.wave.t < 2.4 and absf(journey.wave.s - s) < 120.0
@@ -675,7 +685,7 @@ func _update_landmarks(journey, t: float) -> void:
 		home_light.set_shader_parameter("brightness", journey.home_light * 1.4)
 		_light_facade(home_material, journey)
 	# The bus stop is a fixed landmark.
-	var sp := 176.0 if not journey.short_trip else 120.0
+	var sp := BUS_STOP_FULL if not journey.short_trip else BUS_STOP_SHORT
 	bus_stop.visible = absf(sp - journey.car.s) < 260.0
 	_place(bus_stop, sp, 8.55)
 	for child_node in bus_stop.get_children():

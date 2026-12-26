@@ -27,6 +27,53 @@ varying vec2 tag;
 float sq(float a){return a*a;}
 float curve(float z){return dot(curve_amplitude, sin(curve_frequency*z + curve_phase));}
 float lamp_power(float s){return streetlights*(1.-step(blackout.x, s)*step(s, blackout.y));}
+// Window openings painted in arcades.png, in pixels: left and right edge of
+// each of the 14 windows, and the top and bottom of both floors.
+const float WINDOW_X[28] = float[](65.,127.,188.,249.,308.,370.,479.,534.,593.,653.,711.,765.,855.,914.,969.,1026.,1083.,1138.,1247.,1310.,1364.,1426.,1481.,1541.,1678.,1746.,1832.,1896.);
+float hash13(vec3 p){p = fract(p*.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y)*p.z);}
+// Light behind a painted window. Every window keeps its role on every lap:
+// a few lamps and televisions run on the grid, and when the power fails
+// other neighbours light candles; some stand at the window to watch the street.
+// power: electricity on this block (lamps, televisions); grid: the whole
+// city, so candles answer a real blackout and not a dead streetlight.
+vec3 window_light(vec2 uv, float z, float power, float grid){
+    float px = uv.x*1983.;
+    float py = uv.y*793.;
+    float storey = step(300., py);
+    vec2 rows = mix(vec2(100., 192.), vec2(312., 425.), storey);
+    if(py < rows.x || py > rows.y) return vec3(0.);
+    for(int i = 0; i < 14; i++){
+        float x0 = WINDOW_X[i*2];
+        float x1 = WINDOW_X[i*2 + 1];
+        if(px < x0 || px > x1) continue;
+        vec2 q = vec2((px - x0)/(x1 - x0), (py - rows.x)/(rows.y - rows.x));
+        float building = floor(z/6.4);
+        float h = hash13(vec3(building, float(i), storey));
+        float k = hash13(vec3(float(i), building*1.7, storey + 4.));
+        float shape = smoothstep(0., .14, q.x)*smoothstep(1., .86, q.x)*smoothstep(0., .1, q.y)*smoothstep(1., .92, q.y);
+        // Closed shutters leak light between the slats; open ones show the room.
+        float slats = .3 + .7*smoothstep(.25, .75, abs(fract(q.y*15.) - .5)*2.);
+        float open = step(.55, k);
+        shape *= mix(slats, 1., open*smoothstep(.42, .2, abs(q.x - .5)));
+        vec3 glow = vec3(0.);
+        float figure = 0.;
+        if(h < .11){
+            glow = vec3(1., .64, .32)*1.15*power;
+            float x = .5 + .75*sin(clock*.21 + k*40.);
+            figure = step(k, .3)*max(smoothstep(.2, .14, abs(q.x - x))*step(.34, q.y), 1. - smoothstep(.09, .13, length((q - vec2(x, .24))*vec2(1., 1.6))));
+        }else if(h < .14){
+            float cut = hash13(vec3(floor(clock*4.3 + k*9.), building, float(i)));
+            glow = vec3(.42, .6, 1.)*(.35 + .65*cut)*power;
+        }else if(h < .36){
+            float flame = .78 + .14*sin(clock*11.3 + k*31.)*sin(clock*6.7 + h*17.) + .08*sin(clock*23. + k*5.);
+            glow = vec3(1., .47, .14)*.95*flame*mix(.25, 1., q.y)*(1. - grid);
+            float x = .5 + .05*sin(clock*.37 + k*20.);
+            figure = step(k, .32)*max(smoothstep(.24, .18, abs(q.x - x))*step(.5, q.y), 1. - smoothstep(.1, .14, length((q - vec2(x, .38))*vec2(1., 1.5))));
+        }
+        return glow*shape*(1. - .92*figure);
+    }
+    return vec3(0.);
+}
 // Both headlight beams at a point on the road (world_x, s).
 float beam(vec2 p, float height){
     vec2 d = p - headlight_position;
@@ -67,6 +114,7 @@ void fragment(){
     vec3 light_level = gold*(1.0+.21*era);
     float headlight = beam(vec2(point.x, z), h);
     vec3 c = vec3(.08);
+    vec3 window_glow = vec3(0.);
     if(type<0.5){
         vec2 coord = vec2(x,z)*.189;
         vec3 mat = texture(stone,coord).rgb;
@@ -152,6 +200,9 @@ void fragment(){
         c*=.94-.22*smoothstep(6.,14.,h);
         c+=mat*emissions*(mix_t*.56*streetlights+.28)*live;
         c*=.7+.3*smoothstep(.0,.42,h);
+        if(run_seed<.5 && UV.y<.6){
+            window_glow = window_light(UV, z, lamp_power(z), streetlights);
+        }
     }else if(type<3.5){
         float m=texture(stone,UV).r;
         c=vec3(.11,.119,.136)*(.42+m*1.4)*(.8+headlight*.6+streetlights*spotlight*2.7*light_level);
@@ -163,9 +214,15 @@ void fragment(){
     }else{
         c=vec3(.042,.056,.08)*(.75+.42*run_seed);
         float window_mask = step(.74,fract(UV.x))*step(.61,fract(UV.y));
-        c+=window_mask*step(.948,fract(sin(dot(floor(UV),vec2(23.13,71.17)))*2678.))*streetlamp*vec3(.42,.21,.094);
+        float pick = fract(sin(dot(floor(UV),vec2(23.13,71.17)))*2678.);
+        c+=window_mask*step(.948,pick)*streetlamp*vec3(.42,.21,.094);
+        // Candles in the distant blocks when the power is out.
+        float flame = .8 + .2*sin(clock*9. + pick*60.);
+        c+=window_mask*step(pick,.07)*(1.-streetlights)*flame*vec3(.3,.13,.04);
     }
     float fog = smoothstep(17.,245.,d);
     c=mix(c,mist, min(1.,fog*.91+smoothstep(219.,273.,d)));
+    // Lit windows carry further through the haze than the walls around them.
+    c += window_glow*(1.25 - min(1., fog*.75 + smoothstep(219.,273.,d)));
     ALBEDO = c;
 }

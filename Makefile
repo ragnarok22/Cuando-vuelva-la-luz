@@ -5,9 +5,9 @@ GDTOOLKIT ?= uvx --from gdtoolkit==4.8.0
 GD_DIRS := scripts tests tools
 
 .PHONY: help run format lint typecheck
-.PHONY: test import simulation integration frame-rate layers export
+.PHONY: test import simulation street-life integration frame-rate layers export
 
-test: import simulation integration frame-rate ## Import assets and run all three tests (default)
+test: import simulation street-life integration frame-rate ## Import assets and run all four tests (default)
 
 help: ## Show this help
 	@echo 'Usage: make <target>'
@@ -35,6 +35,9 @@ import: ## Import project assets
 
 simulation: ## Test the driving simulation and story events
 	$(T) $(GODOT) --headless --path . --script res://tests/simulation.gd
+
+street-life: ## Test the people along the Malecón and the watchers anomaly
+	$(T) $(GODOT) --headless --path . --script res://tests/street_life.gd
 
 integration: ## Test the game scene and controls
 	$(T) $(GODOT) --headless --path . --script res://tests/integration.gd

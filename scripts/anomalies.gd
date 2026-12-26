@@ -12,15 +12,22 @@ enum State { WAITING, ACTIVE, RESOLVED }
 
 const Road := preload("res://scripts/road.gd")
 const TrafficCar := preload("res://scripts/traffic.gd")
+const StreetLife := preload("res://scripts/street_life.gd")
 
 ## The player can only see the "child_" anomalies in the mirror.
 ## They only start while the player is looking away.
 ## moon: the sky turns red. streetlight: lights go out around the car
 ## and come back on behind it. twin: an empty copy of Dad’s car is parked
 ## while he drives ahead. needle: the speedometer sticks at 110 km/h.
+## watchers: the people on the seawall, who always sit facing the sea,
+## have turned around and stare at the car.
 ## child_stare: the child stares without blinking. child_missing: the back
 ## seat is empty.
-const EXTERIOR := ["moon", "streetlight", "twin", "needle"]
+const EXTERIOR := ["moon", "streetlight", "twin", "needle", "watchers"]
+## Seawall figures turn this far ahead of the car, out of the driver's
+## close view, and turn back this far ahead once the player reports them.
+const WATCHERS_AHEAD := 65.0
+const WATCHERS_RELEASE := 110.0
 const INTERIOR := ["child_stare", "child_missing"]
 const STOP_SPEED := 2.0 / 3.6
 ## After two consecutive failures the next attempt has no anomaly.
@@ -62,9 +69,13 @@ func prepare(journey, retry: int) -> void:
 		return
 	var type: String = types[journey.rng.randi_range(0, types.size() - 1)]
 	var start_s := 0.2 if journey.short_trip else 0.16
+	var s: float = journey.lap_length() * journey.rng.randf_range(start_s, 0.58)
+	if type == "watchers":
+		# Leave room ahead for the turned seawall before the lap ends.
+		s = minf(s, journey.lap_length() - WATCHERS_AHEAD - 60.0)
 	current = {
 		"type": type,
-		"s": journey.lap_length() * journey.rng.randf_range(start_s, 0.58),
+		"s": s,
 		"state": State.WAITING,
 		"t": 0.0,
 		"start_s": 0.0,
@@ -85,6 +96,9 @@ func _fits_lap(journey, type: String) -> bool:
 			return journey.lap in [2, 4]
 		"child_stare":
 			return journey.lap >= 1
+		"watchers":
+			# In the blackout the seawall is only a row of silhouettes.
+			return journey.lap in [1, 2, 4]
 	return true
 
 
@@ -152,6 +166,12 @@ func step(journey, dt: float) -> void:
 				# No free stretch of kerb ahead: this lap stays clean.
 				current = {}
 				return
+			if anomaly.type == "watchers":
+				anomaly["from"] = journey.car.s + WATCHERS_AHEAD
+				var ahead := StreetLife.seawall_spots(anomaly.from, journey.lap_length() - 20.0)
+				if ahead.is_empty():
+					current = {}
+					return
 	if anomaly.state == State.ACTIVE and anomaly.type == "child_missing":
 		_stopped_time = _stopped_time + dt if journey.car.speed < STOP_SPEED else 0.0
 		if _stopped_time >= 1.0:
@@ -192,6 +212,12 @@ func _apply(journey, dt: float) -> void:
 			journey.child_stare = move_toward(journey.child_stare, anomaly_strength, dt * 1.5)
 		"child_missing":
 			journey.child_presence = 1.0 - anomaly_strength
+		"watchers":
+			journey.watchers = (
+				Vector2(INF, INF)
+				if anomaly.state == State.WAITING
+				else Vector2(anomaly.from, anomaly.get("until", INF))
+			)
 
 
 ## A flash used by a story event, such as replying to Dad, cannot also
@@ -263,6 +289,9 @@ func _twin(journey):
 func _resolve(journey) -> void:
 	current.state = State.RESOLVED
 	current.t = 0.0
+	if current.type == "watchers":
+		# The ones close by keep staring; further on they face the sea again.
+		current["until"] = journey.car.s + WATCHERS_RELEASE
 	# Dad answers with a single click on the radio.
 	journey.emit_event("radio", 0.35)
 
@@ -277,4 +306,7 @@ func visible(journey) -> bool:
 			return twin != null and twin.active and twin.s - journey.car.s < 70.0
 		"child_stare", "child_missing":
 			return current.t > 0.6
+		"watchers":
+			var near := maxf(current.from, journey.car.s + 4.0)
+			return not StreetLife.seawall_spots(near, journey.car.s + 85.0).is_empty()
 	return current.t > 1.5

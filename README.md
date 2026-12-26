@@ -44,7 +44,7 @@ The game includes brief flashes, sudden lighting changes and camera movement. Pr
 <details>
 <summary>Stuck on the same lap? (Gameplay spoilers)</summary>
 
-Missing an anomaly or flashing without a reason makes you repeat the lap. Check the sky, streetlights, parked cars and speedometer. Look in the mirror again after you’ve looked away. If the back seat is empty, **stop and wait** for the child to return. After two failed attempts, the next attempt has no anomaly.
+Missing an anomaly or flashing without a reason makes you repeat the lap. Check the sky, streetlights, parked cars, speedometer and the people sitting on the seawall. Look in the mirror again after you’ve looked away. If the back seat is empty, **stop and wait** for the child to return. After two failed attempts, the next attempt has no anomaly.
 
 </details>
 
@@ -54,7 +54,7 @@ Run these commands from the repository root with `godot` on your `PATH`. To use 
 
 ```sh
 make run        # Import assets and launch the game
-make test       # Import assets and run all three test suites
+make test       # Import assets and run all four test suites
 make typecheck  # Check GDScript syntax and types with Godot
 make lint       # Run gdlint
 make format     # Format GDScript files in place
@@ -72,7 +72,7 @@ Linting and formatting use [uv](https://docs.astral.sh/uv/) to run the pinned ve
 | Driving | Tune steering, grip and braking in [`driving.tres`](data/driving.tres). [`vehicle.gd`](scripts/vehicle.gd) applies those settings to a three-speed car with a kinematic bicycle model. |
 | Road and traffic | [`road.gd`](scripts/road.gd) defines the curves and lanes shared by the simulation, camera and shaders. [`traffic.gd`](scripts/traffic.gd) controls other drivers. [`collisions.gd`](scripts/collisions.gd) resolves impacts and scrapes. |
 | Story | [`journey.gd`](scripts/journey.gd) manages laps and checkpoints. [`story_events.gd`](scripts/story_events.gd) tracks three encounters per lap. [`anomalies.gd`](scripts/anomalies.gd) decides what changes and whether the lap repeats. |
-| Street and cockpit | [`waterfront.gd`](scripts/waterfront.gd) builds the street. [`cockpit.gd`](scripts/cockpit.gd) animates the wheel, arms and instruments. The [windshield shader](shaders/windshield.gdshader) clears rain only where the blades pass. |
+| Street and cockpit | [`waterfront.gd`](scripts/waterfront.gd) builds the street. [`street_life.gd`](scripts/street_life.gd) places the same people on every lap: anglers and couples on the seawall, smokers under the arcades and, in the blackout, neighbours in their doorways. The [street shader](shaders/street.gdshader) lights lamps and televisions behind the shutters, and candles when the power fails. [`cockpit.gd`](scripts/cockpit.gd) animates the wheel, arms and instruments. The [windshield shader](shaders/windshield.gdshader) clears rain only where the blades pass. |
 | Rearview mirror | [`child.gd`](scripts/child.gd) reacts to driving and eye contact. [`mirror_child.gd`](scripts/mirror_child.gd) poses the 3D model in a dedicated viewport. Vowels and pauses in the subtitles guide his mouth movements. |
 | Audio | [`sound.gd`](scripts/sound.gd) mixes engine, road and weather sounds and lowers them during radio messages. The [voice guide](voice/README.txt) pairs each recording with its Spanish subtitle. |
 
@@ -87,6 +87,7 @@ Run `make import` first on a fresh checkout. Each test runs headless.
 | Command | What it checks |
 | --- | --- |
 | [`make simulation`](tests/simulation.gd) | Vehicle handling, hazards, collision recovery, story outcomes and repeatable routes using the [test driver](tests/test_driver.gd) |
+| [`make street-life`](tests/street_life.gd) | The people along the Malecón stay in place on every lap, and the seawall turns around only far ahead of the car |
 | [`make integration`](tests/integration.gd) | Keyboard input, cockpit animation, audio, pause, replay and a complete short trip in the main scene |
 | [`make frame-rate`](tests/frame_rate.gd) | Identical final position, heading and speed at 30, 60 and 120 FPS |
 

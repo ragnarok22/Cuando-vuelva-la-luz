@@ -801,7 +801,7 @@ func test_anomalies() -> void:
 			w.anomalies.prepare(w, 1)
 			if w.anomalies.has_anomaly():
 				types[w.anomalies.current.type] = true
-	check(types.size() == 6, "all six anomaly types appear (%s)" % str(types.keys()))
+	check(types.size() == 7, "all seven anomaly types appear (%s)" % str(types.keys()))
 	_check_anomaly_matrix()
 
 
