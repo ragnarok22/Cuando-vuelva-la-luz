@@ -634,13 +634,14 @@ func test_child() -> void:
 	)
 	journey.looking_in_mirror = false
 	# He only speaks during his own subtitles.
-	journey.say("NIÑO", "Por ahí, por donde estaba el cine.", 3.0)
+	journey = Journey.new()
+	journey.say("cinema_clue", 3.0)
 	var speaking := animate(n, journey, 1.5)
 	check(speaking.max.mouth > 0.4, "the child moves his mouth while speaking")
 	journey.subtitle_time = 0.0
 	animate(n, journey, 1.0)
 	check(n.mouth < 0.01, "the child closes his mouth when he stops speaking")
-	journey.say("RADIO", "¿Me copias, mijo?", 3.0)
+	journey = new_journey()
 	var radio := animate(n, journey, 1.0, 0.0, 0.0, [{"event_name": "radio"}])
 	check(radio.max.mouth < 0.01, "the child stays silent while the radio plays")
 	check(n.gaze.y > 0.5 and n.nod > 0.4, "the child lowers his eyes and chin toward the radio")
@@ -710,7 +711,7 @@ func test_anomalies() -> void:
 	)
 	check(journey.lap == 1 and journey.retry == 1, "missing the anomaly repeats the lap")
 	check(
-		journey.narration in Journey.RETRY_LINES.missed,
+		Journey.Dialogue.CHILD.find_key(journey.narration) in Journey.Dialogue.RETRY_LINES.missed,
 		"the child notices the street repeating: %s" % journey.narration
 	)
 	run_until(
@@ -736,7 +737,13 @@ func test_anomalies() -> void:
 		func() -> bool: return journey.retry == 1 and journey.state == Journey.State.DRIVING
 	)
 	check(
-		journey.lap == 0 and journey.narration in Journey.RETRY_LINES.false_alarm,
+		(
+			journey.lap == 0
+			and (
+				Journey.Dialogue.CHILD.find_key(journey.narration)
+				in Journey.Dialogue.RETRY_LINES.false_alarm
+			)
+		),
 		"the lap repeats: %s" % journey.narration
 	)
 

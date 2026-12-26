@@ -340,7 +340,9 @@ func _speak(dt: float, journey) -> void:
 		_duration = 0.0
 		if not line_text.is_empty():
 			_articulate(line_text)
-			_duration = minf(journey.subtitle_time - 0.18, _gestures.size() * 0.105)
+			_duration = journey.voice_duration
+			if _duration <= 0.0:
+				_duration = minf(journey.subtitle_time - 0.18, _gestures.size() * 0.105)
 	_voice += dt
 	var gesture := Vector2.ZERO
 	if _voice < _duration:
@@ -351,7 +353,7 @@ func _speak(dt: float, journey) -> void:
 	rounding = lerpf(rounding, gesture.y, 1.0 - exp(-dt * 24.0))
 
 
-## The child speaks through subtitles. Vowels shape and open the mouth,
+## Stretch the gestures to the recording. Vowels shape and open the mouth,
 ## bilabial consonants close the lips and punctuation adds pauses.
 func _articulate(text: String) -> void:
 	_gestures = PackedVector2Array([Vector2.ZERO])

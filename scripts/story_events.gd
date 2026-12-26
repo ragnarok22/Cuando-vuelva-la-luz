@@ -13,36 +13,6 @@ const TrafficCar := preload("res://scripts/traffic.gd")
 ## Treat speeds below 2 km/h as stopped.
 const STOP_SPEED := 2.0 / 3.6
 const ISLAND_X := 4.3
-const LINES := {
-	"pothole_hit": "¡Ay! Ese hueco lleva ahí desde que yo era chiquito.",
-	"pothole_avoided": "Lo viste a tiempo. Papá también lo esquivaba.",
-	"braking_success": "Ese carro frena así en la misma curva. Siempre.",
-	"braking_failed": "¡Cuidado! Casi nos lo llevamos.",
-	"cinema_clue": "Por ahí, por donde estaba el cine.",
-	"cinema_success": "Aquí me compraba papá el cartucho de maní.",
-	"cinema_missed": "Ya no está. Como si nunca hubiera estado.",
-	"follow_close": "No te le pegues tanto, que frena sin avisar.",
-	"follow_far": "¡Que no se te pierda!",
-	"follow_lost": "Se fue. Siempre se va.",
-	"intersection_success": "Dobló por donde siempre. Ya sabe que lo vimos.",
-	"intersection_missed": "¿Papá? ¿Por dónde se fue?",
-	"facade_success": "Mira el cartel. Está igualito.",
-	"stopped_car_clue": "Hay un carro parado con las luces puestas.",
-	"marquee_missed": "Papá siempre paraba aquí. Siempre.",
-	"wave_clue": "Las olas están brincando el muro.",
-	"rule": "Si un día no me ves atrás, para el carro y espérame.",
-	"mirror_return": "Aquí estoy. No me dejes.",
-	"mirror_alone": "Te fuiste sin mí.",
-	"honks": "Papá nunca llegaba callado. Avisaba dos veces, para que mamá abriera.",
-	"corner_clue": "La esquina de Cuqui. Papá nunca pasaba sin saludarla.",
-	"corner_success": "Se encendió la luz. Todavía se acuerda de nosotros.",
-	"detour_red_car": "Síguelo. Él sabe por dónde.",
-	"detour_arcade": "Por aquí me traía papá cuando había cola.",
-	"home_clue": "Ahí. La casa de la puerta verde.",
-	"home_hint": "¿Cómo avisaba papá cuando llegaba?",
-	"home_locked": "No. Todavía no es aquí.",
-	"home_missed": "Te pasaste de la casa.",
-}
 
 var entries: Array = []
 var index := 0
@@ -89,22 +59,16 @@ func prepare(journey) -> void:
 		event["t"] = 0.0
 		event["result"] = ""
 		event["lap"] = journey.lap
-	# Introduce the mirror rule once, well before the player needs it.
+	# Introduce the mirror rule once, before the player needs it.
 	if journey.lap == 1 and journey.retry == 0:
-		ambience.lines.append(
-			{"s": 0.08 * journey.lap_length(), "text": LINES.rule, "spoken": false}
-		)
-	# Extra dialogue plays in quiet stretches of the full journey.
+		_add_line(0.08 * journey.lap_length(), "rule")
 	if not journey.short_trip:
-		var gaps: Array = [[0.33, 0], [0.6, 2], [0.95, 1]]
-		for h in gaps:
-			ambience.lines.append(
-				{
-					"s": h[0] * journey.lap_length(),
-					"text": journey.CHILD_LINES[journey.lap][h[1]],
-					"spoken": false
-				}
-			)
+		for cue in journey.Dialogue.LAP_LINES[journey.lap]:
+			_add_line(cue[0] * journey.lap_length(), cue[1])
+
+
+func _add_line(s: float, id: String) -> void:
+	ambience.lines.append({"s": s, "id": id, "spoken": false})
 
 
 # Lap 1: The same bend.
@@ -270,9 +234,9 @@ func _finish_event(journey, event: Dictionary, result: String) -> void:
 
 func _dialogue(journey) -> void:
 	for f in ambience.lines:
-		if not f.spoken and journey.car.s > f.s and journey.subtitle_time <= 0.0:
+		if not f.spoken and journey.car.s >= f.s and journey.subtitle_time <= 0.0:
 			f.spoken = true
-			journey.say("NIÑO", f.text, 4.6)
+			journey.say(f.id, 4.6)
 
 
 func _idle_hint(journey, dt: float) -> void:
@@ -328,7 +292,7 @@ func _pothole(journey, event: Dictionary, _dt: float) -> void:
 		Phase.OPPORTUNITY:
 			if s > event.s + journey.car.settings.wheelbase + 1.0:
 				var hits: int = journey.potholes[0].hits
-				journey.say("NIÑO", LINES.pothole_hit if hits > 0 else LINES.pothole_avoided, 3.4)
+				journey.say("pothole_hit" if hits > 0 else "pothole_avoided", 3.4)
 				event.hits = hits
 				_finish_event(journey, event, "minor" if hits > 0 else "success")
 
@@ -354,9 +318,7 @@ func _braking(journey, event: Dictionary, _dt: float) -> void:
 			if journey.car.s > red_car.s + red_car.length:
 				event.passed = true
 			if event.t > 5.2 or event.get("passed", false):
-				journey.say(
-					"NIÑO", LINES.braking_failed if event.taps > 0 else LINES.braking_success, 3.4
-				)
+				journey.say("braking_failed" if event.taps > 0 else "braking_success", 3.4)
 				_finish_event(journey, event, "minor" if event.taps > 0 else "success")
 				red_car.cruise_speed = 11.5
 
@@ -379,7 +341,7 @@ func _cinema(journey, event: Dictionary, _dt: float) -> void:
 				journey.emit_event("blackout", 0.6, 0.6)
 			if event.dark_blocks >= 2 or s > cinema - event.clue:
 				journey.cinema = {"s": cinema, "light_level": 1.0, "flicker": 1.0, "open": true}
-				journey.say("NIÑO", LINES.cinema_clue, 4.0)
+				journey.say("cinema_clue", 4.0)
 				_set_phase(journey, event, Phase.OPPORTUNITY)
 		Phase.OPPORTUNITY:
 			var x: float = journey.car.lateral_offset()
@@ -389,7 +351,7 @@ func _cinema(journey, event: Dictionary, _dt: float) -> void:
 				and x > Road.LANE_DIVIDERS[2] - 0.3
 				and journey.car.speed < 22.0 / 3.6
 			):
-				journey.say("NIÑO", LINES.cinema_success, 4.2)
+				journey.say("cinema_success", 4.2)
 				journey.emit_event("memory")
 				journey.blackout = Vector2(INF, INF)
 				_finish_event(journey, event, "success")
@@ -398,7 +360,7 @@ func _cinema(journey, event: Dictionary, _dt: float) -> void:
 				journey.cinema.light_level = 0.0
 				journey.cinema.open = false
 				journey.blackout = Vector2(INF, INF)
-				journey.say("NIÑO", LINES.cinema_missed, 3.4)
+				journey.say("cinema_missed", 3.4)
 				_finish_event(journey, event, "minor")
 
 
@@ -418,7 +380,7 @@ func _recognize(journey, event: Dictionary, _dt: float) -> void:
 				journey.red_car.cruise_speed = 12.0
 				journey.others[0].change_lane(Road.ARCADE_LANE)
 				journey.others[0].cruise_speed = 7.0
-				journey.say("NIÑO", journey.CHILD_LINES[1][0], 3.6)
+				journey.say("car", 3.6)
 				_finish_event(journey, event, "success")
 			elif journey.car.s > event.limit:
 				journey.red_car.change_lane(Road.CENTER_LANE)
@@ -455,20 +417,20 @@ func _follow(journey, event: Dictionary, dt: float) -> void:
 				event.close_time = 0.0
 				event.warnings += 1
 				red_car.brake(red_car.speed - 2.0, 0.5, 3.0)
-				journey.say("NIÑO", LINES.follow_close, 3.0)
+				journey.say("follow_close", 3.0)
 			if dist > 70.0:
 				event.far_time += dt
 				# Pull over and slow down at a natural waiting point.
 				red_car.cruise_speed = minf(red_car.cruise_speed, 4.0)
 				if event.far_time > 3.5 and not event.get("called_out", false):
 					event.called_out = true
-					journey.say("NIÑO", LINES.follow_far, 2.6)
+					journey.say("follow_far", 2.6)
 			else:
 				event.far_time = maxf(0.0, event.far_time - dt)
 			if dist > 115.0 and event.far_time > 7.0:
 				# If the driver loses the red car, it stays away for the rest of the lap.
 				red_car.active = false
-				journey.say("NIÑO", LINES.follow_lost, 3.0)
+				journey.say("follow_lost", 3.0)
 				_finish_event(journey, event, "minor")
 				return
 			if red_car.s > event.finish:
@@ -501,12 +463,12 @@ func _respond(journey, event: Dictionary, dt: float) -> void:
 				red_car.braking = 0.0
 				red_car.cruise_speed = 7.0
 				red_car.change_lane(13.0)
-				journey.say("NIÑO", LINES.intersection_success, 3.6)
+				journey.say("intersection_success", 3.6)
 				_set_phase(journey, event, Phase.RESOLUTION)
 				event.result = "success"
 			if journey.car.s > red_car.s + 2.0:
 				red_car.active = false
-				journey.say("NIÑO", LINES.intersection_missed, 3.2)
+				journey.say("intersection_missed", 3.2)
 				_finish_event(journey, event, "minor")
 		Phase.RESOLUTION:
 			if red_car.x > 10.0:
@@ -532,12 +494,12 @@ func _facade(journey, event: Dictionary, _dt: float) -> void:
 					"s": event.cinema, "light_level": 1.0, "flicker": 0.0, "open": true
 				}
 				journey.era = 1.0
-				journey.say("NIÑO", LINES.facade_success, 3.4)
+				journey.say("facade_success", 3.4)
 				_finish_event(journey, event, "success")
 			elif s > event.zone.y:
 				journey.cinema.light_level = 0.55
 				journey.cinema.flicker = 0.0
-				journey.say("NIÑO", journey.CHILD_LINES[2][2], 3.6)
+				journey.say("sunday", 3.6)
 				_finish_event(journey, event, "minor")
 
 
@@ -556,7 +518,7 @@ func _stopped_car(journey, event: Dictionary, _dt: float) -> void:
 				stopped.flash_tail_lights(999.0, 1.6)
 				journey.others.append(stopped)
 				event.taps = 0
-				journey.say("NIÑO", LINES.stopped_car_clue, 3.0)
+				journey.say("stopped_car_clue", 3.0)
 		Phase.WARNING:
 			if s > event.s - 45.0:
 				_set_phase(journey, event, Phase.OPPORTUNITY)
@@ -581,13 +543,13 @@ func _marquee(journey, event: Dictionary, dt: float) -> void:
 				event.stationary_time + dt if inside and journey.car.speed < STOP_SPEED else 0.0
 			)
 			if event.stationary_time >= 1.0:
-				journey.say("NIÑO", journey.CHILD_LINES[2][1], 5.0)
+				journey.say("ice_cream", 5.0)
 				journey.emit_event("memory")
 				journey.cinema.flicker = 1.0
 				_set_phase(journey, event, Phase.RESOLUTION)
 			elif s > cinema + 14.0:
 				journey.cinema.light_level = 0.2
-				journey.say("NIÑO", LINES.marquee_missed, 3.2)
+				journey.say("marquee_missed", 3.2)
 				_finish_event(journey, event, "minor")
 		Phase.RESOLUTION:
 			# Resume the journey when the memory finishes playing.
@@ -606,7 +568,7 @@ func _waves(journey, event: Dictionary, dt: float) -> void:
 			if s > wave - 95.0:
 				_set_phase(journey, event, Phase.WARNING)
 				journey.wave = {"s": wave, "t": -99.0, "strength": 0.25}
-				journey.say("NIÑO", LINES.wave_clue, 3.2)
+				journey.say("wave_clue", 3.2)
 				event.rumble_timer = 0.0
 		Phase.WARNING:
 			event.rumble_timer -= dt
@@ -686,7 +648,7 @@ func _mirror(journey, event: Dictionary, dt: float) -> void:
 			)
 			if event.stationary_time >= 1.0:
 				journey.child_presence = 1.0
-				journey.say("NIÑO", LINES.mirror_return, 3.4)
+				journey.say("mirror_return", 3.4)
 				journey.emit_event("memory")
 				_set_phase(journey, event, Phase.RESOLUTION)
 			elif s > event.s + event.margin:
@@ -695,7 +657,7 @@ func _mirror(journey, event: Dictionary, dt: float) -> void:
 				_finish_event(journey, event, "minor")
 		Phase.RESOLUTION:
 			if event.t > (1.0 if journey.short_trip else 1.8):
-				journey.say("NIÑO", LINES.honks, 4.0)
+				journey.say("honks", 4.0)
 				_finish_event(journey, event, "success")
 
 
@@ -708,7 +670,7 @@ func _corner(journey, event: Dictionary, _dt: float) -> void:
 		Phase.WAITING:
 			if s > event.s - 85.0:
 				_set_phase(journey, event, Phase.WARNING)
-				journey.say("NIÑO", LINES.corner_clue, 4.0)
+				journey.say("corner_clue", 4.0)
 		Phase.WARNING:
 			if s > event.s - 42.0:
 				_set_phase(journey, event, Phase.OPPORTUNITY)
@@ -716,7 +678,7 @@ func _corner(journey, event: Dictionary, _dt: float) -> void:
 			if event.get("greeting", false):
 				journey.corner_light = 1.0
 				journey.emit_event("memory")
-				journey.say("NIÑO", LINES.corner_success, 3.4)
+				journey.say("corner_success", 3.4)
 				_finish_event(journey, event, "success")
 			elif s > event.s + 6.0:
 				_finish_event(journey, event, "minor")
@@ -750,10 +712,10 @@ func _detour(journey, event: Dictionary, _dt: float) -> void:
 				event.passage = "arcade" if journey.car.lateral_offset() > ISLAND_X else "red_car"
 			if s > start + event.length + 2.0:
 				if event.get("passage", "red_car") == "red_car":
-					journey.say("NIÑO", LINES.detour_red_car, 3.2)
+					journey.say("detour_red_car", 3.2)
 					journey.red_car.cruise_speed = 9.0
 				else:
-					journey.say("NIÑO", LINES.detour_arcade, 3.6)
+					journey.say("detour_arcade", 3.6)
 					journey.red_car.cruise_speed = 15.0
 				ambience["path_choice"] = event.get("passage", "red_car")
 				_finish_event(journey, event, "minor" if event.taps > 0 else "success")
@@ -777,7 +739,7 @@ func _home(journey, event: Dictionary, dt: float) -> void:
 		Phase.WAITING:
 			if s > home - 125.0:
 				_set_phase(journey, event, Phase.WARNING)
-				journey.say("NIÑO", LINES.home_clue, 3.6)
+				journey.say("home_clue", 3.6)
 				event.stationary_time = 0.0
 				event.taps = []
 		Phase.WARNING:
@@ -800,15 +762,15 @@ func _home(journey, event: Dictionary, dt: float) -> void:
 					journey.home_light = 0.01
 				else:
 					# The door stays shut if the driver missed something on this lap.
-					journey.say("NIÑO", LINES.home_locked, 3.0)
+					journey.say("home_locked", 3.0)
 					event.taps = []
 					journey.repeat_lap()
 					return
 			elif event.stationary_time > 12.0 and not event.get("hint", false):
 				event.hint = true
-				journey.say("NIÑO", LINES.home_hint, 3.0)
+				journey.say("home_hint", 3.0)
 			if s > home + 15.0:
-				journey.say("NIÑO", LINES.home_missed, 2.6)
+				journey.say("home_missed", 2.6)
 				journey.recover("Te pasaste de la casa. Otra vez la misma curva.")
 		Phase.RESOLUTION:
 			# The entrance lights up and the door sounds.

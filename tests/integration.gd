@@ -73,8 +73,11 @@ func check_game() -> void:
 	new_scene()
 	var journey = scene.game
 	check(journey.state == 0, "title_screen")
-	check(scene.VOICE_CLIPS.size() == journey.RADIO.size(), "one voice clip per subtitle")
-	for clip in scene.VOICE_CLIPS:
+	check(journey.VOICE_CLIPS.size() == journey.RADIO.size(), "one clip per radio subtitle")
+	var clips: Array = journey.VOICE_CLIPS.duplicate()
+	for id in journey.Dialogue.DRIVER:
+		clips.append("driver/" + id)
+	for clip in clips:
 		var voice = load("res://voice/" + clip + ".ogg")
 		check(
 			(
@@ -115,9 +118,33 @@ func check_game() -> void:
 	)
 	var before: Transform3D = child.head.global_transform
 	var eyelid := 0.0
-	for i in 60 * 7:
+	var turns: Array[String] = []
+	var driver_mouth := 0.0
+	var child_mouth := 0.0
+	for i in 60 * 10:
 		frame(1.0 / 60.0)
 		eyelid = maxf(eyelid, child.face.get("blend_shapes/Blink"))
+		if turns.is_empty() or turns.back() != journey.speaker:
+			turns.append(journey.speaker)
+			if journey.speaker == "TÚ":
+				check_opening_question()
+			elif journey.speaker == "NIÑO":
+				check(
+					(
+						scene.voice_player.bus == scene.sound.CHILD_BUS
+						and scene.voice_player.stream.resource_path == "res://voice/child/way.ogg"
+						and journey.narration == journey.Dialogue.CHILD.way
+						and journey.voice_duration == scene.voice_player.stream.get_length()
+					),
+					"Nino's opening reply uses the mirror bus and the recorded duration"
+				)
+
+		if journey.speaker == "TÚ":
+			driver_mouth = maxf(driver_mouth, scene.child.mouth)
+		elif journey.speaker == "NIÑO":
+			child_mouth = maxf(child_mouth, scene.child.mouth)
+	check(turns == ["RADIO   /   630 AM", "TÚ", "NIÑO"], "radio, driver and child take turns")
+	check(driver_mouth < 0.01 and child_mouth > 0.3, "only the child's reply moves his mouth")
 	check(child.head.global_transform != before, "the child moves while the car is stationary")
 	check(eyelid > 0.9, "the child blinks on screen")
 	hold("mirror", true)
@@ -125,9 +152,11 @@ func check_game() -> void:
 	check(child.face.get("blend_shapes/Soften") > 0.4, "eye contact changes his expression")
 	hold("mirror", false)
 	press_key(KEY_M)
-	check(scene.muted and scene.ui.muted, "audio disabled")
+	check(
+		scene.muted and scene.ui.muted and scene.voice_player.volume_db <= -80.0, "audio disabled"
+	)
 	press_key(KEY_M)
-	check(not scene.muted, "audio enabled")
+	check(not scene.muted and scene.voice_player.volume_db > -2.0, "audio enabled")
 	# After ten seconds without input the car is still stopped.
 	var s0: float = journey.car.s
 	seconds(10.0)
@@ -197,12 +226,65 @@ func check_game() -> void:
 	press_key(KEY_ESCAPE)
 	check(not scene.paused, "Esc resumes the journey")
 
+	test_child_bus()
 	test_frame_rate()
 	test_playthrough()
 	print("Integration: ", checks, " checks, ", failures, " failures")
 	scene.free()
 	scene = null
 	quit(1 if failures else 0)
+
+
+func test_child_bus() -> void:
+	new_scene()
+	var index := AudioServer.get_bus_index(scene.sound.CHILD_BUS)
+	check(index >= 0, "the mirror has a dedicated voice bus")
+	if index < 0:
+		return
+	check(
+		(
+			AudioServer.get_bus_effect_count(index) == 2
+			and AudioServer.get_bus_effect(index, 0) is AudioEffectDelay
+			and AudioServer.get_bus_effect(index, 1) is AudioEffectReverb
+		),
+		"reloading the scene keeps one echo and one reverb"
+	)
+	# Exercise the audio route with a nonverbal cue, independent of recorded lines.
+	scene.game.outputs.append(
+		{"event_name": "voice", "speaker": "NIÑO", "clip": scene.sound.HEADLIGHTS, "delay": 0.0}
+	)
+	frame(STEP)
+	check(scene.voice_player.bus == scene.sound.CHILD_BUS, "the child uses the ghost effect")
+	press_key(KEY_M)
+	check(AudioServer.is_bus_mute(index), "mute silences the echo")
+	press_key(KEY_M)
+	press_key(KEY_T)
+	frame(STEP)
+	check(scene.voice_player.bus == &"Master", "the radio bypasses the ghost effect")
+	press_key(KEY_ESCAPE)
+	check(AudioServer.is_bus_mute(index), "pause silences the echo")
+	press_key(KEY_ESCAPE)
+	check(not AudioServer.is_bus_mute(index), "resume restores the effect")
+
+
+func check_opening_question() -> void:
+	var journey = scene.game
+	check(scene.voice_player.bus == &"Master", "the driver bypasses the ghost effect")
+	check(
+		(
+			scene.voice_player.stream.resource_path == "res://voice/driver/destination.ogg"
+			and journey.narration == journey.Dialogue.DRIVER.destination
+		),
+		"the opening question plays the driver's recording"
+	)
+	press_key(KEY_M)
+	check(scene.voice_player.volume_db <= -80.0, "mute during the question")
+	press_key(KEY_M)
+	press_key(KEY_ESCAPE)
+	var remaining: float = journey.subtitle_time
+	seconds(0.3)
+	check(journey.subtitle_time == remaining, "pause holds the current line")
+	press_key(KEY_ESCAPE)
 
 
 ## Replay the same inputs at 30, 60 and 120 frames per second.

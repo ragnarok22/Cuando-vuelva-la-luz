@@ -22,40 +22,8 @@ const RADIO := [
 	"Ya estamos llegando a casa. Esta vez… no me sueltes la mano.",
 	"Llegamos, mi niño. Ya puedes apagar el carro."
 ]
-const CHILD_LINES := [
-	[
-		"¿Por dónde te llevo, chama?",
-		"Tú sabes el camino… tú también vivías ahí.",
-		"Oye, ¿no acabamos de pasar por aquí?"
-	],
-	[
-		"Mi papá manejaba uno igualito al tuyo.",
-		"Tenía un reloj como ese. Hasta la misma correa.",
-		"Mira la matrícula. Ese carro lleva años en el fondo del mar."
-	],
-	[
-		"En esa esquina había un solar. ¿De dónde salió el cine?",
-		"Papá me compraba un helado de mantecado al salir.",
-		"Hoy es domingo. Y esa película se estrenó en el 58."
-	],
-	[
-		"Dicen que cuando se va la luz uno ve a los que se fueron.",
-		"Cuando vuelva la corriente, no mires para atrás.",
-		"Yo me acuerdo de ti. Tú eres yo cuando sea grande."
-	],
-	[
-		"Hace veinticinco años que nadie me decía «mijo».",
-		"El carro no cayó al mar solo. Papá me sacó por la ventanilla.",
-		"Esta noche sí vamos a llegar los tres."
-	]
-]
-## The child's reaction to each reason for repeating a lap.
-const RETRY_LINES := {
-	"missed":
-	["Oye, ¿no acabamos de pasar por aquí?", "Algo había. Yo lo vi.", "Otra vez la misma curva."],
-	"false_alarm": ["Ahí no había nada, chama.", "¿A quién le hacías luces?", "Papá no contestó."],
-	"alone": ["Te fuiste sin mí.", "Me quedé atrás. Como aquella vez."],
-}
+const Dialogue := preload("res://scripts/dialogue.gd")
+const VOICE_CLIPS := ["one", "two", "three", "four", "five", "arrival"]
 const STEP := 1.0 / 60.0
 const TRANSITION_TIME := 1.7
 const RECOVERY_TIME := 2.1
@@ -119,15 +87,18 @@ var horn := 0.0
 var speaker := ""
 var narration := ""
 var subtitle_time := 0.0
+var voice_duration := 0.0
 var hint := ""
 var hint_time := 0.0
 var learned := {}
 
-## Sound and effect events: {event_name, strength, side}.
+## Effects carry strength and side. Voice cues carry a clip and a delay.
 var outputs: Array[Dictionary] = []
 ## Suspension impulses since the last step: {strength, side, axis}.
 var impulses: Array[Dictionary] = []
 
+var _voice_remaining := 0.0
+var _pending_lines: Array[Dictionary] = []
 var _contacts := {}
 var _checkpoint := {}
 var _previous_wheels := []
@@ -174,14 +145,18 @@ func _start_lap(v0: float) -> void:
 	anomalies.prepare(self, retry)
 	state = State.DRIVING
 	state_time = 0.0
+	_pending_lines.clear()
+	_voice_remaining = 0.0
 	if retry == 0:
-		say("RADIO   /   630 AM", RADIO[lap], 4.6 if short_trip else 6.2)
+		_radio(lap)
 		emit_event("radio")
-		emit_event("voice" + str(lap))
+		if lap == 0:
+			say("destination", 2.1)
+			say("way", 3.6)
 	else:
 		# On a repeated lap the child notices and the radio plays only static.
-		var lines: Array = RETRY_LINES.get(_retry_reason, RETRY_LINES.missed)
-		say("NIÑO", lines[(retry - 1) % lines.size()], 3.6)
+		var lines: Array = Dialogue.RETRY_LINES.get(_retry_reason, Dialogue.RETRY_LINES.missed)
+		say(lines[(retry - 1) % lines.size()], 3.6)
 		emit_event("radio", 0.5)
 	save_checkpoint()
 
@@ -211,10 +186,40 @@ func _reset_world() -> void:
 	_in_puddle = [false, false, false, false]
 
 
-func say(who: String, text: String, duration: float) -> void:
-	speaker = who
-	narration = text
+## Hold a reply until the current recording ends, including the radio tuning delay.
+func say(id: String, duration: float) -> void:
+	if _voice_remaining > 0.0:
+		_pending_lines.append({"id": id, "duration": duration})
+		return
+	if Dialogue.DRIVER.has(id):
+		speaker = "TÚ"
+		narration = Dialogue.DRIVER[id]
+		_cue_voice("driver/" + id, duration)
+	else:
+		speaker = "NIÑO"
+		narration = Dialogue.CHILD[id]
+		_cue_voice("child/" + id, duration)
+
+
+func _radio(index: int) -> void:
+	var arrival := index == 5
+	speaker = "PAPÁ   /   630 AM" if arrival else "RADIO   /   630 AM"
+	narration = RADIO[index]
+	var duration := 6.5 if arrival else (4.6 if short_trip else 6.2)
+	_cue_voice(VOICE_CLIPS[index], duration, 0.65 if arrival else 0.34)
+
+
+func _cue_voice(id: String, duration: float, delay := 0.0) -> void:
+	var path := "res://voice/" + id + ".ogg"
+	voice_duration = 0.0
 	subtitle_time = duration
+	_voice_remaining = duration
+	if ResourceLoader.exists(path):
+		var clip: AudioStreamOggVorbis = load(path)
+		voice_duration = clip.get_length()
+		_voice_remaining = delay + voice_duration + 0.16
+		subtitle_time = maxf(duration, _voice_remaining + 0.25)
+		outputs.append({"event_name": "voice", "speaker": speaker, "clip": clip, "delay": delay})
 
 
 func show_hint(text: String, duration := 3.2) -> void:
@@ -238,6 +243,10 @@ func emit_event(event_name: String, strength := 1.0, side := 0.0) -> void:
 func step(dt: float, controls: Dictionary) -> void:
 	state_time += dt
 	subtitle_time = maxf(0.0, subtitle_time - dt)
+	_voice_remaining = maxf(0.0, _voice_remaining - dt)
+	if state == State.DRIVING and _voice_remaining <= 0.0 and not _pending_lines.is_empty():
+		var line: Dictionary = _pending_lines.pop_front()
+		say(line.id, line.duration)
 	hint_time = maxf(0.0, hint_time - dt)
 	high_beams = move_toward(high_beams, 0.0, dt * 1.6)
 	flash_cooldown = maxf(0.0, flash_cooldown - dt)
@@ -550,6 +559,7 @@ func save_checkpoint() -> void:
 func recover(cause: String) -> void:
 	if state != State.DRIVING:
 		return
+	_pending_lines.clear()
 	reason = cause
 	mistakes += 1
 	state = State.RECOVERING
@@ -635,8 +645,8 @@ func arrive() -> void:
 	state = State.ENDING
 	state_time = 0.0
 	emit_event("ending")
-	emit_event("voice5")
-	say("PAPÁ   /   630 AM", RADIO[5], 6.5)
+	_pending_lines.clear()
+	_radio(5)
 
 
 func time_string() -> String:

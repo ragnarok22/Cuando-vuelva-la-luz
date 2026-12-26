@@ -10,7 +10,6 @@ const HUD := preload("res://scripts/hud.gd")
 const Sound := preload("res://scripts/sound.gd")
 const Road := preload("res://scripts/road.gd")
 const Child := preload("res://scripts/child.gd")
-const VOICE_CLIPS := ["one", "two", "three", "four", "five", "arrival"]
 const ACTIONS := {
 	"accelerate": [["physical", KEY_W], ["physical", KEY_UP]],
 	"brake": [["physical", KEY_S], ["physical", KEY_DOWN]],
@@ -47,7 +46,6 @@ var mouse := Vector2.ZERO
 var mirror_focus := 0.0
 var t := 0.0
 var voice_delay := -1.0
-var voice_index := -1
 var vibration := 0.0
 
 # Integrate the suspension springs at the physics rate.
@@ -272,14 +270,20 @@ func _physics_process(dt: float) -> void:
 	_update_suspension(dt)
 	for output in game.outputs:
 		var event_name: String = output.event_name
-		if event_name.begins_with("voice"):
-			voice_index = int(event_name.right(1))
-			voice_delay = 0.34 if voice_index != 5 else 0.65
+		if event_name == "voice":
+			voice_player.bus = Sound.CHILD_BUS if output.speaker == "NIÑO" else &"Master"
+			voice_player.stream = output.clip
+			voice_player.volume_db = -80.0 if muted else -1.2
+			voice_delay = output.delay
 		else:
 			sound.play_effect(event_name, output.strength, output.side)
 			if event_name == "engine":
 				vibration = 1.0
 	game.outputs.clear()
+	if voice_delay >= 0.0:
+		voice_delay -= dt
+		if voice_delay < 0.0 and sound.has_output:
+			voice_player.play()
 	sound.drive(
 		game.car, game.state == Journey.State.DRIVING or game.state == Journey.State.TRANSITION, dt
 	)
@@ -355,10 +359,6 @@ func _process(delta: float) -> void:
 		view = view.lerp(mouse if on_road else Vector2.ZERO, 1.0 - exp(-dt * 6.0))
 		if game.state == Journey.State.ENDING:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-		if voice_delay >= 0.0:
-			voice_delay -= dt
-			if voice_delay < 0.0:
-				_play_voice(voice_index)
 		_render_frame(Engine.get_physics_interpolation_fraction())
 	sound.update_mix(game.splash, 1.0 - game.power, dt, voice_player.playing)
 	ui.hud_hidden = hud_hidden
@@ -407,15 +407,6 @@ func _render_frame(f: float) -> void:
 				else 0.0
 			)
 	ui.night = night
-
-
-func _play_voice(index: int) -> void:
-	var clip_path: String = "res://voice/" + VOICE_CLIPS[index] + ".ogg"
-	if ResourceLoader.exists(clip_path):
-		voice_player.stream = load(clip_path)
-		voice_player.volume_db = -80.0 if muted else -1.2
-		if sound.has_output:
-			voice_player.play()
 
 
 func _notification(what: int) -> void:

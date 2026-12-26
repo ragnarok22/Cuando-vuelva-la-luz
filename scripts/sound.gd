@@ -43,6 +43,7 @@ const EVENTS := {
 
 ## Journey events that share another event's sound.
 const ALIAS := {"intersection": "success", "memory": "success"}
+const CHILD_BUS := &"MirrorChild"
 ## Engine speed in the engine_block.ogg recording.
 const TRACK_RPM := 1020.0
 
@@ -51,6 +52,7 @@ var _tracks := {}
 var _levels := {}
 var _stop_times := {}
 var _muted := false
+var _paused := false
 var _startup := 0.0
 var _rpm := 720.0
 var _engine_load := 0.0
@@ -109,6 +111,38 @@ func _setup_buses() -> void:
 			AudioServer.add_bus_effect(index, panner)
 		if track_name == "Side":
 			_panner = AudioServer.get_bus_effect(index, 0)
+	_setup_child_bus()
+	_sync_child_bus()
+
+
+## Keep the words centered, with two quiet reflections on opposite sides.
+func _setup_child_bus() -> void:
+	if AudioServer.get_bus_index(CHILD_BUS) >= 0:
+		return
+	AudioServer.add_bus()
+	var index := AudioServer.bus_count - 1
+	AudioServer.set_bus_name(index, CHILD_BUS)
+	AudioServer.set_bus_send(index, "Master")
+	var echo := AudioEffectDelay.new()
+	echo.tap1_delay_ms = 96.0
+	echo.tap1_level_db = -16.0
+	echo.tap1_pan = -0.55
+	echo.tap2_delay_ms = 183.0
+	echo.tap2_level_db = -20.0
+	echo.tap2_pan = 0.55
+	AudioServer.add_bus_effect(index, echo)
+	var reverb := AudioEffectReverb.new()
+	reverb.predelay_msec = 38.0
+	reverb.predelay_feedback = 0.12
+	reverb.room_size = 0.76
+	reverb.damping = 0.58
+	reverb.wet = 0.26
+	AudioServer.add_bus_effect(index, reverb)
+
+
+func _sync_child_bus() -> void:
+	# Muting the player alone would leave the reverb tail audible.
+	AudioServer.set_bus_mute(AudioServer.get_bus_index(CHILD_BUS), _muted or _paused)
 
 
 func _create_player(
@@ -241,6 +275,7 @@ func play_effect(track_name: String, strength := 1.0, side := 0.0) -> void:
 
 func set_muted(value: bool) -> void:
 	_muted = value
+	_sync_child_bus()
 	for track_name in _tracks:
 		_set_level(track_name, _levels[track_name])
 
@@ -252,6 +287,8 @@ func stop_all() -> void:
 
 
 func pause_audio(paused: bool) -> void:
+	_paused = paused
+	_sync_child_bus()
 	for track_name in _tracks:
 		_tracks[track_name].stream_paused = paused
 

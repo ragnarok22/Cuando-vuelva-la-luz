@@ -176,7 +176,7 @@ func step(journey, dt: float) -> void:
 		_stopped_time = _stopped_time + dt if journey.car.speed < STOP_SPEED else 0.0
 		if _stopped_time >= 1.0:
 			_resolve(journey)
-			journey.say("NIÑO", "Aquí estoy.", 2.4)
+			journey.say("here", 2.4)
 	_apply(journey, dt)
 
 
